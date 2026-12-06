@@ -164,18 +164,51 @@ def query_llm_api(prompt: str, system_instruction: str) -> str:
     """
     gemini_key = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
     if gemini_key:
+        preferred_model = (os.environ.get("GEMINI_MODEL") or "gemini-3.5-flash-lite").strip()
+        candidate_models = []
+        for m in (preferred_model, "gemini-3.5-flash-lite", "gemini-2.5-flash", "gemini-2.0-flash"):
+            if m and m not in candidate_models:
+                candidate_models.append(m)
+
+        full_prompt = f"{system_instruction}\n\nUser Question:\n{prompt}"
         try:
             from google import genai
             client = genai.Client(api_key=gemini_key)
-            full_prompt = f"{system_instruction}\n\nUser Question:\n{prompt}"
-            response = client.models.generate_content(
-                model="gemini-2.5-flash",
-                contents=full_prompt
-            )
-            if response and response.text:
-                return response.text.strip()
+            for model_name in candidate_models:
+                try:
+                    response = client.models.generate_content(
+                        model=model_name,
+                        contents=full_prompt
+                    )
+                    if response and response.text:
+                        return response.text.strip()
+                except Exception as model_err:
+                    logger.warning("Gemini model '%s' failed: %s", model_name, model_err)
         except Exception as e:
-            logger.warning("Gemini API call failed, falling back to local engine: %s", e)
+            logger.warning("Gemini SDK unavailable, trying REST fallback: %s", e)
+            # Zero-dependency REST fallback if google-genai SDK fails
+            import urllib.request
+            import urllib.parse
+            for model_name in candidate_models:
+                try:
+                    url = (
+                        f"https://generativelanguage.googleapis.com/v1beta/models/"
+                        f"{urllib.parse.quote(model_name)}:generateContent?key={urllib.parse.quote(gemini_key)}"
+                    )
+                    body = json.dumps({"contents": [{"parts": [{"text": full_prompt}]}]}).encode("utf-8")
+                    req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"})
+                    with urllib.request.urlopen(req, timeout=12) as resp:
+                        data = json.loads(resp.read().decode("utf-8"))
+                        text_out = (
+                            data.get("candidates", [{}])[0]
+                            .get("content", {})
+                            .get("parts", [{}])[0]
+                            .get("text", "")
+                        )
+                        if text_out:
+                            return text_out.strip()
+                except Exception as rest_err:
+                    logger.warning("Gemini REST fallback '%s' failed: %s", model_name, rest_err)
 
     openai_key = os.environ.get("OPENAI_API_KEY")
     if openai_key:
