@@ -24,6 +24,8 @@ function initDoctorFiltersAndSort() {
   const mapWrap = document.getElementById('doctorsMapContainerWrap');
   let doctorsMap = null;
   let doctorsLayer = null;
+  let routeLayer = null;
+  let userLocation = null; // {lat, lng} from GPS, null if unavailable
 
   function renderDoctorsMap() {
     if (!mapWrap || typeof L === 'undefined') return;
@@ -34,8 +36,10 @@ function initDoctorFiltersAndSort() {
         attribution: '&copy; OpenStreetMap contributors'
       }).addTo(doctorsMap);
       doctorsLayer = L.layerGroup().addTo(doctorsMap);
+      routeLayer = L.layerGroup().addTo(doctorsMap);
     }
     doctorsLayer.clearLayers();
+    routeLayer.clearLayers();
     const bounds = [];
     items.forEach(item => {
       if (item.classList.contains('d-none')) return;
@@ -57,6 +61,16 @@ function initDoctorFiltersAndSort() {
             <a href="/doctor/${id}" class="btn btn-outline-teal btn-sm py-0 px-2">Profile</a>
             <a href="/doctor/${id}#book" class="btn btn-primary-teal btn-sm py-0 px-2 text-white">Book</a>
           </div>
+          <hr class="my-2">
+          <div class="d-flex gap-2 w-100">
+            <button type="button" class="btn btn-outline-secondary btn-sm flex-fill route-btn" data-lat="${lat}" data-lng="${lng}" data-name="${name}">
+              <i class="bi bi-route"></i> Route
+            </button>
+            <a href="https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}&travelmode=driving" target="_blank" rel="noopener noreferrer" class="btn btn-outline-teal btn-sm flex-fill">
+              <i class="bi bi-box-arrow-up-right"></i> Navigate
+            </a>
+          </div>
+          <div id="route-status-${id}" class="mt-2 small text-muted"></div>
         </div>
       `);
       doctorsLayer.addLayer(marker);
@@ -68,6 +82,113 @@ function initDoctorFiltersAndSort() {
         doctorsMap.fitBounds(bounds, { padding: [30, 30], maxZoom: 14 });
       }
     }, 80);
+
+    // Attach route button click handlers after popups are rendered
+    setTimeout(() => {
+      document.querySelectorAll('.route-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          const destLat = parseFloat(btn.getAttribute('data-lat'));
+          const destLng = parseFloat(btn.getAttribute('data-lng'));
+          const destName = btn.getAttribute('data-name');
+          handleRouteRequest(destLat, destLng, destName);
+        });
+      });
+    }, 100);
+  }
+
+  async function handleRouteRequest(destLat, destLng, destName, docId = null) {
+      if (window.MediNearLocation && window.MediNearLocation.get) {
+        const loc = window.MediNearLocation.get();
+        if (loc.lat && loc.lng) {
+          userLocation = { lat: loc.lat, lng: loc.lng };
+        }
+      }
+    }
+
+      const statusEls = document.querySelectorAll('[id^="route-status-"]');
+      statusEls.forEach(el => {
+        el.className = 'mt-2 small text-danger';
+        el.textContent = 'Location not available. Please detect your location first.';
+      });
+      return;
+    }
+
+    try {
+      const res = await fetch('/api/route', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': window.getCsrfToken ? window.getCsrfToken() : ''
+        },
+        body: JSON.stringify({
+          origin_lat: userLocation.lat,
+          origin_lng: userLocation.lng,
+          dest_lat: destLat,
+          dest_lng: destLng
+        })
+      });
+
+        const err = await res.json();
+        const errStatusEl = docId ? document.getElementById('route-status-' + docId) : null;
+      showRouteStatus(errStatusEl, 'Route error: ' + (err.message || 'Unknown error'), 'danger');
+        return;
+      }
+
+      const data = await res.json();
+        const warnStatusEl = docId ? document.getElementById('route-status-' + docId) : null;
+      showRouteStatus(warnStatusEl, data.message || 'Route calculation failed', 'warning');
+        return;
+      }
+
+      // Draw route polyline on map
+      routeLayer.clearLayers();
+      if (data.route_geometry && data.route_geometry.coordinates) {
+        const latLngs = data.route_geometry.coordinates.map(c => [c[1], c[0]]);
+        const polyline = L.polyline(latLngs, {
+          color: '#0d6efd',
+          weight: 4,
+          opacity: 0.8,
+          dashArray: '10, 5'
+        }).addTo(routeLayer);
+        doctorsMap.fitBounds(polyline.getBounds(), { padding: [50, 50] });
+      }
+
+      const distKm = data.distance_km || 0;
+      const durMin = data.duration_min ? ' (~' + data.duration_min + ' min)' : '';
+      const sourceNote = data.route_source === 'osrm' ? ' (via OSRM)' : ' (straight-line)';
+      const successStatusEl = docId ? document.getElementById('route-status-' + docId) : null;
+      showRouteStatus(successStatusEl, 'Route to ' + destName + ': ' + distKm + ' km' + durMin + sourceNote, 'success');
+
+      // Add Google Maps link
+      const mapLink = document.createElement('a');
+      mapLink.href = data.google_maps_url;
+      mapLink.target = '_blank';
+      mapLink.rel = 'noopener noreferrer';
+      mapLink.className = 'btn btn-outline-primary btn-sm mt-2';
+      mapLink.innerHTML = '<i class="bi bi-box-arrow-up-right me-1"></i> Open in Google Maps';
+
+      // Find the route-status div for this doctor and append link after it
+      const statusDivs = document.querySelectorAll('[id^="route-status-"]');
+      if (statusDivs.length > 0) {
+        const lastStatus = statusDivs[statusDivs.length - 1];
+        lastStatus.parentNode.appendChild(mapLink);
+      }
+
+    } catch (err) {
+      const netStatusEl = docId ? document.getElementById('route-status-' + docId) : null;
+      showRouteStatus(netStatusEl, 'Network error calculating route. Try Google Maps link instead.', 'danger');
+      console.error('Route fetch error:', err);
+    }
+  }
+
+  function showRouteStatus(el, message, type = 'info') {
+    const statusEls = el ? [el] : document.querySelectorAll('[id^="route-status-"]');
+    statusEls.forEach(statusEl => {
+      statusEl.className = 'mt-2 small text-' + type;
+      statusEl.textContent = message;
+    });
   }
 
   if (btnViewList && btnViewMap && mapWrap) {
@@ -209,13 +330,17 @@ function initDoctorFiltersAndSort() {
       btnRunMatch.disabled = true;
       btnRunMatch.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Matching Top Specialists...';
 
-      let lat = 26.7271;
-      let lng = 88.3953;
-      let locality = 'Sevoke Road, Siliguri';
+      let lat = null;
+      let lng = null;
+      let locality = null;
+      let location_provided = false;
       if (window.MediNearLocation && window.MediNearLocation.get) {
         const loc = window.MediNearLocation.get();
-        if (loc.lat) lat = loc.lat;
-        if (loc.lng) lng = loc.lng;
+        if (loc.lat && loc.lng) {
+          lat = loc.lat;
+          lng = loc.lng;
+          location_provided = true;
+        }
         if (loc.locality) locality = loc.locality;
       }
 
@@ -227,11 +352,11 @@ function initDoctorFiltersAndSort() {
             'X-CSRFToken': window.getCsrfToken ? window.getCsrfToken() : ''
           },
           body: JSON.stringify({
-            symptoms: symptoms,
-            preferred_language: language,
-            max_budget: budget,
-            latitude: lat,
-            longitude: lng,
+            query: symptoms,
+            language: language,
+            max_fee: budget,
+            lat: lat,
+            lng: lng,
             locality: locality
           })
         });
@@ -240,8 +365,8 @@ function initDoctorFiltersAndSort() {
         btnRunMatch.disabled = false;
         btnRunMatch.innerHTML = '<i class="bi bi-search-heart me-1"></i> Match Top Specialists';
 
-        if (!data.success) {
-          alert(data.error || 'Matching failed.');
+        if (!res.ok || !data.success) {
+          if (typeof showToast === 'function') showToast(data.error || data.message || 'Matching failed.', 'warning');
           return;
         }
 

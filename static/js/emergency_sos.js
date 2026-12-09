@@ -344,15 +344,24 @@
 
         listEl.querySelectorAll('.btn-del-ec').forEach(btn => {
           btn.addEventListener('click', async () => {
-            if (!confirm('Remove this emergency contact?')) return;
-            const res = await fetch(`/api/emergency-contacts/${btn.dataset.id}`, {
-              method: 'DELETE',
-              headers: { 'X-CSRFToken': getCsrfToken() }
-            });
-            const d = await res.json();
-            if (d.success) {
-              if (typeof showToast === 'function') showToast('Emergency contact removed.', 'info');
-              loadContacts();
+            const ok = window.medinearConfirm
+              ? await window.medinearConfirm('Remove this emergency contact?', 'Remove Contact', 'Remove', 'btn-danger')
+              : true;
+            if (!ok) return;
+            try {
+              const res = await fetch(`/api/emergency-contacts/${btn.dataset.id}`, {
+                method: 'DELETE',
+                headers: { 'X-CSRFToken': getCsrfToken() }
+              });
+              const d = await res.json();
+              if (res.ok && d.success) {
+                if (typeof showToast === 'function') showToast('Emergency contact removed.', 'info');
+                loadContacts();
+              } else if (typeof showToast === 'function') {
+                showToast(d.message || 'Could not remove contact.', 'warning');
+              }
+            } catch (err) {
+              if (typeof showToast === 'function') showToast('Network error removing emergency contact.', 'error');
             }
           });
         });
@@ -375,23 +384,27 @@
         const url = editId ? `/api/emergency-contacts/${editId}` : '/api/emergency-contacts';
         const method = editId ? 'PUT' : 'POST';
 
-        const res = await fetch(url, {
-          method,
-          headers: {
-            'Content-Type': 'application/json',
-            'X-CSRFToken': getCsrfToken()
-          },
-          body: JSON.stringify(payload)
-        });
-        const data = await res.json();
-        if (data.success) {
-          if (typeof showToast === 'function') showToast(data.message, 'success');
-          formEl.reset();
-          document.getElementById('ecEditId').value = '';
-          document.getElementById('ecSaveBtn').textContent = 'Add Emergency Contact';
-          loadContacts();
-        } else {
-          alert(data.message || 'Invalid emergency contact details.');
+        try {
+          const res = await fetch(url, {
+            method,
+            headers: {
+              'Content-Type': 'application/json',
+              'X-CSRFToken': getCsrfToken()
+            },
+            body: JSON.stringify(payload)
+          });
+          const data = await res.json();
+          if (res.ok && data.success) {
+            if (typeof showToast === 'function') showToast(data.message, 'success');
+            formEl.reset();
+            document.getElementById('ecEditId').value = '';
+            document.getElementById('ecSaveBtn').textContent = 'Add Emergency Contact';
+            loadContacts();
+          } else {
+            if (typeof showToast === 'function') showToast(data.message || 'Invalid emergency contact details.', 'warning');
+          }
+        } catch (err) {
+          if (typeof showToast === 'function') showToast('Network error saving emergency contact.', 'error');
         }
       });
     }

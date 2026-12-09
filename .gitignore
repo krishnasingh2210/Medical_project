@@ -45,8 +45,8 @@ Desktop.ini
 # Scratch & Logs
 *.log
 scratch/
-instance/*.db
-instance/*.db-journal
+instance/*.db*
+instance/*.bak*
 instance/uploads/*
 !instance/.gitkeep
 !instance/uploads/.gitkeep

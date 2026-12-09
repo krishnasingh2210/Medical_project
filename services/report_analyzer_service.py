@@ -868,40 +868,37 @@ def process_report_upload(
     if not file_storage or not file_storage.filename:
         return {"success": False, "message": "No file uploaded."}, 400
 
+    from services.security_service import validate_uploaded_file
+    ok_file, err_msg, ext, raw_bytes = validate_uploaded_file(
+        file_storage, allowed_exts=ALLOWED_REPORT_EXTENSIONS, max_bytes=MAX_REPORT_SIZE_BYTES
+    )
+    if not ok_file:
+        return {"success": False, "message": err_msg}, 400
+
     filename = secure_filename(file_storage.filename)
-    if "." not in filename:
-        return {"success": False, "message": "File format not supported. Please upload a PDF, PNG, or JPG file."}, 400
 
-    ext = filename.rsplit(".", 1)[1].lower()
-    if ext not in ALLOWED_REPORT_EXTENSIONS:
-        return {
-            "success": False,
-            "message": f"Invalid file type '.{ext}'. Allowed formats: PDF, PNG, JPG, JPEG."
-        }, 400
+    # Validate family_member_id belongs to uploading user (IDOR prevention)
+    if family_member_id:
+        fam_check = FamilyMember.query.filter_by(id=family_member_id, primary_user_id=user_id).first()
+        if not fam_check:
+            return {"success": False, "message": "Invalid family member reference."}, 403
 
-    # Ensure private uploads folder outside static exists
-    upload_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "instance", "uploads", "medical_reports")
+    # Ensure private uploads folder outside static exists (honors STORAGE_ROOT config when present)
+    try:
+        from flask import current_app
+        upload_dir = current_app.config.get("MEDICAL_REPORTS_FOLDER") or os.path.join(
+            os.path.dirname(os.path.abspath(__file__)), "..", "instance", "uploads", "medical_reports"
+        )
+    except Exception:
+        upload_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "instance", "uploads", "medical_reports")
     os.makedirs(upload_dir, exist_ok=True)
 
     # Unique secure storage filename
     unique_filename = f"med_report_{user_id}_{int(datetime.now().timestamp())}_{filename}"
     save_path = os.path.join(upload_dir, unique_filename)
-    file_storage.save(save_path)
-    file_size = os.path.getsize(save_path)
-
-    if file_size == 0:
-        try:
-            os.remove(save_path)
-        except Exception:
-            pass
-        return {"success": False, "message": "Uploaded file is empty."}, 400
-
-    if file_size > MAX_REPORT_SIZE_BYTES:
-        try:
-            os.remove(save_path)
-        except Exception:
-            pass
-        return {"success": False, "message": "File exceeds the 10MB upload size limit."}, 400
+    with open(save_path, "wb") as fh:
+        fh.write(raw_bytes)
+    file_size = len(raw_bytes)
 
     # Parse report date
     rep_date = None

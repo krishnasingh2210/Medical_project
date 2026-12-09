@@ -230,24 +230,26 @@
 
 {% block scripts %}
 <script>
-  function updateDelivery(daId, status, pod = '') {
-    fetch(`/api/delivery/${daId}/update-status`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-CSRFToken': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
-      },
-      body: JSON.stringify({ status: status, proof_of_delivery: pod })
-    })
-    .then(r => r.json())
-    .then(data => {
-      if (data.success) {
+  async function updateDelivery(daId, status, pod = '') {
+    try {
+      const res = await fetch(`/api/delivery/${daId}/update-status`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+        },
+        body: JSON.stringify({ status: status, proof_of_delivery: pod })
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
         showToast(data.message, 'success');
         setTimeout(() => location.reload(), 600);
       } else {
-        showToast(data.message || 'Update failed', 'danger');
+        showToast(data.message || 'Update failed', 'error');
       }
-    });
+    } catch (err) {
+      showToast('Network error updating delivery status.', 'error');
+    }
   }
 
   function openPodModal(daId, customerName) {

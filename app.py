@@ -21,43 +21,27 @@ from flask import (
     Flask, render_template, request, jsonify, redirect,
     url_for, flash, session, abort, send_file
 )
-from flask_wtf.csrf import CSRFProtect, CSRFError
-from flask_limiter import Limiter
-from flask_limiter.util import get_remote_address
+from flask_wtf.csrf import CSRFError
 from sqlalchemy.exc import IntegrityError
 from werkzeug.utils import secure_filename
+from werkzeug.middleware.proxy_fix import ProxyFix
 
-try:
-    from models import (
-        db, User, Doctor, Hospital, Pharmacy, MedicineInventory, Product, PharmacyInventory,
-        Cart, CartItem, Prescription, Order, OrderItem, FulfilmentGroup, DeliveryAssignment,
-        OrderEvent, Payment, PaymentEvent, Laboratory, LabTest, LabBooking, Notification,
-        AuditLog, Complaint, Favorite, log_audit_event, Appointment, Address, seed_database,
-        calculate_haversine_distance, SILIGURI_DEFAULT_COORDS, SILIGURI_LOCALITIES, get_utc_now,
-        PatientHealthProfile, FamilyMember, FamilyAccessPermission, MedicalReport,
-        MedicalReportResult, MedicineSchedule, MedicineDoseLog, ConsultationSession,
-        ConsultationParticipant, HealthChatHistory, ScannedPrescription, ScannedMedicineItem,
-        HealthTimelineEvent, HealthMeasurement, WellnessDailyLog, PreventiveScreening,
-        EmergencySOSLog, EmergencyContact,
-        NotificationPreference, NotificationEvent, MessageLog, NotificationTemplate
-    )
-except ImportError:
-    from model import (
-        db, User, Doctor, Hospital, Pharmacy, MedicineInventory, Product, PharmacyInventory,
-        Cart, CartItem, Prescription, Order, OrderItem, FulfilmentGroup, DeliveryAssignment,
-        OrderEvent, Payment, PaymentEvent, Laboratory, LabTest, LabBooking, Notification,
-        AuditLog, Complaint, Favorite, log_audit_event, Appointment, Address, seed_database,
-        calculate_haversine_distance, SILIGURI_DEFAULT_COORDS, SILIGURI_LOCALITIES, get_utc_now,
-        PatientHealthProfile, FamilyMember, FamilyAccessPermission, MedicalReport,
-        MedicalReportResult, MedicineSchedule, MedicineDoseLog, ConsultationSession,
-        ConsultationParticipant, HealthChatHistory, ScannedPrescription, ScannedMedicineItem,
-        HealthTimelineEvent, HealthMeasurement, WellnessDailyLog, PreventiveScreening,
-        EmergencySOSLog, EmergencyContact,
-        NotificationPreference, NotificationEvent, MessageLog, NotificationTemplate
-    )
-
-
-from flask_socketio import SocketIO
+from config import configure_app
+from extensions import csrf, limiter, migrate, socketio
+from models import (
+    db, User, Doctor, Hospital, Pharmacy, MedicineInventory, Product, PharmacyInventory,
+    Cart, CartItem, Prescription, Order, OrderItem, FulfilmentGroup, DeliveryAssignment,
+    OrderEvent, Payment, PaymentEvent, Laboratory, LabTest, LabBooking, Notification,
+    AuditLog, Complaint, Favorite, log_audit_event, Appointment, Address, seed_database,
+    ensure_schema_migrations,
+    calculate_haversine_distance, SILIGURI_DEFAULT_COORDS, SILIGURI_LOCALITIES, get_utc_now,
+    PatientHealthProfile, FamilyMember, FamilyAccessPermission, MedicalReport,
+    MedicalReportResult, MedicineSchedule, MedicineDoseLog, ConsultationSession,
+    ConsultationParticipant, HealthChatHistory, ScannedPrescription, ScannedMedicineItem,
+    HealthTimelineEvent, HealthMeasurement, WellnessDailyLog, PreventiveScreening,
+    EmergencySOSLog, EmergencyContact,
+    NotificationPreference, NotificationEvent, MessageLog, NotificationTemplate
+)
 from services.companion_service import process_companion_chat, build_patient_health_context
 from services.report_analyzer_service import (
     process_report_upload, get_historical_biomarker_trends,
@@ -90,7 +74,15 @@ from services.whatsapp_service import (
     verify_whatsapp_webhook_signature, normalize_phone,
     mask_phone, get_whatsapp_config
 )
-from services.sms_service import get_sms_config
+from services.sms_service import get_sms_config, verify_sms_webhook_signature
+from services.email_service import get_email_config, send_email_notification
+from services.security_service import (
+    apply_security_headers, is_safe_redirect_url,
+    validate_uploaded_file, resolve_safe_instance_path,
+    can_access_prescription, can_access_medical_report,
+    is_account_locked, record_failed_login, clear_login_failures,
+    generate_password_reset_token, verify_password_reset_token,
+)
 
 from ai_triage import (
     analyze_symptoms, find_matching_doctors, find_matching_products, find_matching_lab_tests,
@@ -101,45 +93,42 @@ from ai_triage import (
 # Application Configuration & Security
 # -----------------------------------------------------------------------------
 app = Flask(__name__)
+app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
+configure_app(app)
 
-app.secret_key = os.environ.get("SECRET_KEY", "medinear-ai-prototype-secret-2026")
-db_url = os.environ.get("DATABASE_URL", "sqlite:///medinear.db")
-if db_url and db_url.startswith("postgres://"):
-    db_url = db_url.replace("postgres://", "postgresql://", 1)
-app.config["SQLALCHEMY_DATABASE_URI"] = db_url
-app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
-app.config["SESSION_COOKIE_HTTPONLY"] = True
-app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+UPLOAD_FOLDER = app.config["UPLOAD_FOLDER"]
+ALLOWED_EXTENSIONS = app.config["ALLOWED_EXTENSIONS"]
 
-# Private Prescription Uploads Configuration (Outside Static Directory!)
-UPLOAD_FOLDER = os.path.join(app.instance_path, "uploads", "prescriptions")
-os.makedirs(UPLOAD_FOLDER, exist_ok=True)
-app.config["UPLOAD_FOLDER"] = UPLOAD_FOLDER
-app.config["MAX_CONTENT_LENGTH"] = 10 * 1024 * 1024  # 10MB max upload
-ALLOWED_EXTENSIONS = {"png", "jpg", "jpeg", "pdf"}
-
-# Initialize SQLAlchemy & CSRF Protection & Rate Limiter
+# Initialize SQLAlchemy, Flask-Migrate, CSRF Protection & Rate Limiter
 db.init_app(app)
-csrf = CSRFProtect(app)
-limiter = Limiter(
-    key_func=get_remote_address,
-    app=app,
-    storage_uri="memory://",
-    default_limits=[]
-)
+migrate.init_app(app, db)
+csrf.init_app(app)
+limiter.init_app(app)
 
-# Initialize Flask-SocketIO for real-time video/audio consultation signaling
-socketio = SocketIO(app, cors_allowed_origins="*", async_mode="threading")
+# Initialize Flask-SocketIO with environment-aware CORS policy
+socketio.init_app(app, cors_allowed_origins=app.config["CORS_ALLOWED_ORIGINS"], async_mode="threading")
 register_socketio_events(socketio)
 
+
+@app.after_request
+def add_security_headers(response):
+    return apply_security_headers(response)
+
+
 # -----------------------------------------------------------------------------
-# Database Initialization & Seeding on Startup
+# Database Initialization & Conditional Demo Seeding on Startup
 # -----------------------------------------------------------------------------
 with app.app_context():
-    db.create_all()
-    seed_database(db)
+    ensure_schema_migrations(db)
+    if app.config.get("AUTO_SEED_DEMO"):
+        seed_database(db)
     ensure_default_templates()
-    init_scheduler(app)
+    # In multi-worker Gunicorn, only run scheduler if explicitly enabled or single non-prod process
+    run_scheduler_flag = os.environ.get("RUN_SCHEDULER")
+    if (run_scheduler_flag is None and not app.config.get("IS_PRODUCTION")) or (
+        run_scheduler_flag and run_scheduler_flag.strip().lower() in ("1", "true", "yes")
+    ):
+        init_scheduler(app)
 
 # -----------------------------------------------------------------------------
 # Context Processors & Auth Helpers
@@ -665,7 +654,13 @@ def api_cart_add():
     data = request.get_json() or {}
     product_id = data.get("product_id")
     pharmacy_id = data.get("pharmacy_id")
-    quantity = int(data.get("quantity", 1))
+    try:
+        quantity = int(data.get("quantity", 1))
+    except (TypeError, ValueError):
+        return jsonify({"success": False, "message": "Invalid quantity."}), 400
+
+    if quantity <= 0:
+        return jsonify({"success": False, "message": "Quantity must be at least 1."}), 400
 
     if not product_id:
         return jsonify({"success": False, "message": "Product ID is required."}), 400
@@ -1057,18 +1052,18 @@ def api_checkout():
 # ORDER TRACKING & CUSTOMER ORDER HISTORY
 # -----------------------------------------------------------------------------
 @app.route("/order/<order_number>")
+@login_required
 def order_tracking(order_number):
     """Real-time order tracking with state machine progress stepper, pharmacy details, and receipt."""
     order = Order.query.filter_by(order_number=order_number).first()
     if not order:
         abort(404)
 
-    # Permission check: customer owner or authorized staff/admin
-    if "user_id" in session:
-        uid = session["user_id"]
-        role = session.get("user_role")
-        if order.user_id != uid and role not in ["admin", "pharmacy_staff", "delivery_operator"]:
-            abort(403)
+    # Strict permission check: customer owner or authorized staff/admin
+    uid = session.get("user_id")
+    role = session.get("user_role")
+    if order.user_id != uid and role not in ["admin", "pharmacy_staff", "delivery_operator"]:
+        abort(403)
 
     return render_template(
         "order_tracking.html",
@@ -1089,11 +1084,17 @@ def orders_list():
     )
 
 @app.route("/api/order/<order_number>")
+@login_required
 def api_get_order(order_number):
-    """JSON API endpoint returning live order status and event timeline."""
+    """JSON API endpoint returning live order status and event timeline with strict ownership RBAC."""
     order = Order.query.filter_by(order_number=order_number).first()
     if not order:
         return jsonify({"success": False, "message": "Order not found."}), 404
+
+    uid = session.get("user_id")
+    role = session.get("user_role")
+    if order.user_id != uid and role not in ["admin", "pharmacy_staff", "delivery_operator"]:
+        return jsonify({"success": False, "message": "Unauthorized to view this order."}), 403
 
     return jsonify({
         "success": True,
@@ -1259,18 +1260,19 @@ def api_pharmacy_order_action(order_id):
         order.status = "ACCEPTED"
         msg = f"Pharmacy accepted order and started inventory packing."
     elif action == "reject":
-        if fg:
-            fg.status = "REJECTED"
-        order.status = "REJECTED"
-        order.cancellation_reason = f"Rejected by pharmacy: {notes}"
-        # Release inventory
-        for item in order.items:
-            if item.pharmacy_id == pharmacy_id:
-                inv = PharmacyInventory.query.filter_by(
-                    pharmacy_id=pharmacy_id, product_id=item.product_id
-                ).first()
-                if inv:
-                    inv.reserved_quantity = max(0, inv.reserved_quantity - item.quantity)
+        if order.status not in ("REJECTED", "CANCELLED"):
+            if fg:
+                fg.status = "REJECTED"
+            order.status = "REJECTED"
+            order.cancellation_reason = f"Rejected by pharmacy: {notes}"
+            # Release inventory only once
+            for item in order.items:
+                if item.pharmacy_id == pharmacy_id:
+                    inv = PharmacyInventory.query.filter_by(
+                        pharmacy_id=pharmacy_id, product_id=item.product_id
+                    ).with_for_update().first()
+                    if inv:
+                        inv.reserved_quantity = max(0, inv.reserved_quantity - item.quantity)
         msg = f"Order rejected by pharmacy: {notes}"
     elif action == "preparing":
         if fg:
@@ -1395,25 +1397,27 @@ def api_upload_prescription():
         return jsonify({"success": False, "message": "No prescription file provided."}), 400
 
     file = request.files["prescription_file"]
-    if file.filename == "":
-        return jsonify({"success": False, "message": "Empty file name."}), 400
-
-    if not allowed_file(file.filename):
-        return jsonify({"success": False, "message": "File type not supported. Use JPG, PNG, or PDF."}), 400
+    ok_file, err_msg, file_ext, file_bytes = validate_uploaded_file(
+        file, allowed_exts=app.config["ALLOWED_EXTENSIONS"], max_bytes=app.config["MAX_CONTENT_LENGTH"]
+    )
+    if not ok_file:
+        return jsonify({"success": False, "message": err_msg}), 400
 
     user_id = session["user_id"]
     user = db.session.get(User, user_id)
     patient_name = request.form.get("patient_name", user.name).strip()
     doctor_name = request.form.get("doctor_name", "Consultant Doctor").strip()
 
-    # Generate unique code and safe filename
-    file_ext = file.filename.rsplit(".", 1)[1].lower()
+    # Generate unique code and safe randomized filename
     rx_code = f"RX-2026-{random.randint(1000, 9999)}"
     safe_filename = f"{rx_code}_{uuid.uuid4().hex[:8]}.{file_ext}"
-    dest_path = os.path.join(app.config["UPLOAD_FOLDER"], safe_filename)
+    dest_path = resolve_safe_instance_path(app.config["UPLOAD_FOLDER"], safe_filename)
+    if not dest_path:
+        return jsonify({"success": False, "message": "Invalid storage destination."}), 400
 
-    file.save(dest_path)
-    file_size = os.path.getsize(dest_path)
+    with open(dest_path, "wb") as fh:
+        fh.write(file_bytes)
+    file_size = len(file_bytes)
 
     # Basic OCR helper simulation: extracts date and standard Siliguri clinic keywords
     extracted_text = f"Sample Rx OCR Helper: Verified patient {patient_name}; Consultation date {date.today().isoformat()}; Siliguri Medical Clinic."
@@ -1468,14 +1472,14 @@ def view_prescription_file(prescription_id):
 
     uid = session.get("user_id")
     role = session.get("user_role")
-    if prescription.user_id != uid and role not in ["admin", "pharmacy_staff"]:
+    if not can_access_prescription(prescription, uid, role):
         abort(403)
 
-    filepath = os.path.join(app.config["UPLOAD_FOLDER"], prescription.file_path)
-    if not os.path.exists(filepath):
+    filepath = resolve_safe_instance_path(app.config["UPLOAD_FOLDER"], prescription.file_path)
+    if not filepath or not os.path.exists(filepath):
         abort(404)
 
-    return send_file(filepath, download_name=prescription.original_filename)
+    return send_file(filepath, download_name=secure_filename(prescription.original_filename or "prescription"), as_attachment=True)
 
 @app.route("/api/prescription/<int:prescription_id>/review", methods=["POST"])
 @pharmacy_required
@@ -1587,19 +1591,21 @@ def api_delivery_update_status(assignment_id):
         order.status = "DISPATCHED"
         msg = f"Delivery partner is en route to {order.delivery_locality}."
     elif status == "DELIVERED":
-        da.delivered_at = get_utc_now()
+        was_delivered = (order.status == "DELIVERED")
+        da.delivered_at = da.delivered_at or get_utc_now()
         da.proof_of_delivery = pod or f"Delivered to {order.customer_name} (Siliguri Region)"
         order.status = "DELIVERED"
         order.payment_status = "SUCCESSFUL"
 
-        # Deduct actual inventory permanently
-        for item in order.items:
-            inv = PharmacyInventory.query.filter_by(
-                pharmacy_id=item.pharmacy_id, product_id=item.product_id
-            ).first()
-            if inv:
-                inv.stock_quantity = max(0, inv.stock_quantity - item.quantity)
-                inv.reserved_quantity = max(0, inv.reserved_quantity - item.quantity)
+        # Deduct actual inventory permanently only once (idempotent)
+        if not was_delivered:
+            for item in order.items:
+                inv = PharmacyInventory.query.filter_by(
+                    pharmacy_id=item.pharmacy_id, product_id=item.product_id
+                ).with_for_update().first()
+                if inv:
+                    inv.stock_quantity = max(0, inv.stock_quantity - item.quantity)
+                    inv.reserved_quantity = max(0, inv.reserved_quantity - item.quantity)
 
         msg = f"Package delivered successfully! Proof: {da.proof_of_delivery}"
     else:
@@ -2104,15 +2110,28 @@ def api_admin_list_complaints():
 # -----------------------------------------------------------------------------
 @app.route("/api/payments/webhook", methods=["POST"])
 @csrf.exempt
+@limiter.limit("60 per minute")
 def api_payment_webhook():
     """
-    Signed Webhook Processing Engine:
-    - Idempotent transaction processing via idempotency_key
-    - Duplicate payment detection
-    - Reconciliation between payment records and orders
-    - Transactional state updates
+    Signed Payment Webhook Endpoint:
+    - Verifies HMAC signature via PAYMENT_WEBHOOK_SECRET or RAZORPAY_WEBHOOK_SECRET in production/when set.
+    - In local/test simulation mode, permits authenticated admin requests only.
+    - Idempotent transaction processing via idempotency_key.
     """
-    payload = request.get_json() or {}
+    raw_body = request.get_data(as_text=True) or ""
+    sig_header = (request.headers.get("X-Webhook-Signature") or request.headers.get("X-Razorpay-Signature") or "").strip()
+    webhook_secret = (os.environ.get("PAYMENT_WEBHOOK_SECRET") or os.environ.get("RAZORPAY_WEBHOOK_SECRET") or "").strip()
+
+    if webhook_secret:
+        expected_sig = hmac.new(webhook_secret.encode("utf-8"), raw_body.encode("utf-8"), hashlib.sha256).hexdigest()
+        if not sig_header or not hmac.compare_digest(sig_header, expected_sig):
+            return jsonify({"success": False, "message": "Invalid webhook signature."}), 403
+    elif app.config.get("IS_PRODUCTION"):
+        return jsonify({"success": False, "message": "Webhook signature secret not configured for production."}), 503
+    elif session.get("user_role") != "admin":
+        return jsonify({"success": False, "message": "Unsigned webhook requires authenticated admin simulation."}), 403
+
+    payload = request.get_json(silent=True) or {}
     event_type = payload.get("event") or payload.get("event_type")
     if not event_type:
         st = (payload.get("status") or "").lower()
@@ -2486,7 +2505,7 @@ def pharmacies():
     query = (request.args.get("q") or request.args.get("query") or "").strip()
     user_lat, user_lng, locality, selected_radius = _extract_location_filters()
 
-    p_query = Pharmacy.query
+    p_query = Pharmacy.query.filter_by(is_active=True, verification_status=True)
     if locality and locality.lower() not in ("siliguri", "all siliguri"):
         p_query = p_query.filter(Pharmacy.locality.ilike(f"%{locality}%"))
     if query:
@@ -2573,21 +2592,33 @@ def dashboard():
 # AUTHENTICATION: LOGIN, REGISTER, LOGOUT
 # -----------------------------------------------------------------------------
 @app.route("/login", methods=["GET", "POST"])
+@limiter.limit("12 per minute", methods=["POST"])
 def login():
-    """Patient and staff sign in."""
+    """Patient and staff sign in with rate limiting, lockout protection, and session fixation guard."""
     if request.method == "POST":
         email = (request.form.get("email") or "").strip().lower()
         password = request.form.get("password") or ""
-        next_url = request.form.get("next") or url_for("dashboard")
+        raw_next = request.form.get("next") or ""
+        next_url = raw_next if is_safe_redirect_url(raw_next) else url_for("dashboard")
 
         user = User.query.filter_by(email=email).first()
+        locked, secs_left = is_account_locked(user)
+        if locked:
+            mins = max(1, (secs_left + 59) // 60)
+            flash(f"Account temporarily locked due to failed login attempts. Try again in {mins} minute(s).", "danger")
+            return render_template("login.html", active_page="login"), 429
+
         if user and user.check_password(password):
+            clear_login_failures(user)
+            cart_session_id = session.get("cart_session_id")
+            # Prevent session fixation by clearing old session state before assigning identity
+            session.clear()
+            session.permanent = True
             session["user_id"] = user.id
             session["user_role"] = user.role
             session["user_name"] = user.name
 
             # Merge session cart into persistent user cart
-            cart_session_id = session.get("cart_session_id")
             if cart_session_id:
                 guest_cart = Cart.query.filter_by(session_id=cart_session_id).first()
                 if guest_cart and guest_cart.items:
@@ -2618,6 +2649,8 @@ def login():
                 return redirect(url_for("provider_dashboard"))
             return redirect(next_url)
         else:
+            if user:
+                record_failed_login(user)
             flash("Invalid email address or password. Please try again.", "danger")
 
     return render_template("login.html", active_page="login")
@@ -2700,6 +2733,67 @@ def logout():
     flash("You have been signed out safely.", "info")
     return redirect(url_for("index"))
 
+
+@app.route("/forgot-password", methods=["GET", "POST"])
+@limiter.limit("6 per minute", methods=["POST"])
+def forgot_password():
+    """Issues a time-limited password reset token via configured email service (never reveals account existence)."""
+    if request.method == "POST":
+        email = (request.form.get("email") or "").strip().lower()
+        user = User.query.filter_by(email=email).first()
+        if user:
+            token = generate_password_reset_token(user, app.secret_key)
+            reset_link = url_for("reset_password", token=token, _external=True)
+            send_email_notification(
+                to_email=user.email,
+                subject="MediNear AI — Password Reset Request",
+                body_text=(
+                    f"Hello {user.name},\n\n"
+                    f"Use this secure link within 30 minutes to reset your MediNear AI password:\n"
+                    f"{reset_link}\n\n"
+                    f"If you did not request this, ignore this email."
+                ),
+            )
+            log_audit_event(
+                action="PASSWORD_RESET_REQUESTED",
+                target_type="User",
+                target_id=user.id,
+                details="Password reset link generated and queued.",
+                user_id=user.id,
+                ip_address=request.remote_addr,
+            )
+            db.session.commit()
+        flash("If an account exists for that email, a password reset link has been sent.", "info")
+        return redirect(url_for("login"))
+    return render_template("forgot_password.html", active_page="login")
+
+
+@app.route("/reset-password/<token>", methods=["GET", "POST"])
+@limiter.limit("6 per minute", methods=["POST"])
+def reset_password(token):
+    """Validates password reset token and updates password hash securely."""
+    user = verify_password_reset_token(token, app.secret_key)
+    if not user:
+        flash("This password reset link is invalid or has expired.", "danger")
+        return redirect(url_for("forgot_password"))
+
+    if request.method == "POST":
+        password = request.form.get("password") or ""
+        confirm = request.form.get("confirm_password") or ""
+        if len(password) < 6:
+            flash("Password must be at least 6 characters long.", "warning")
+            return render_template("reset_password.html", token=token, active_page="login")
+        if password != confirm:
+            flash("Passwords do not match.", "warning")
+            return render_template("reset_password.html", token=token, active_page="login")
+        user.set_password(password)
+        clear_login_failures(user)
+        db.session.commit()
+        flash("Your password has been updated. Please sign in.", "success")
+        return redirect(url_for("login"))
+
+    return render_template("reset_password.html", token=token, active_page="login")
+
 # -----------------------------------------------------------------------------
 # STATIC INFORMATIONAL PAGES
 # -----------------------------------------------------------------------------
@@ -2781,8 +2875,8 @@ def api_hospitals():
 
 @app.route("/api/pharmacies")
 def api_pharmacies():
-    """Returns pharmacies with inventory stock sample."""
-    pharmacies = Pharmacy.query.all()
+    """Returns active verified pharmacies."""
+    pharmacies = Pharmacy.query.filter_by(is_active=True, verification_status=True).all()
     return jsonify({
         "success": True,
         "count": len(pharmacies),
@@ -2853,7 +2947,15 @@ def api_request_appointment():
         created_at=get_utc_now()
     )
     db.session.add(appointment)
-    db.session.commit()
+    try:
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+        return jsonify({
+            "success": False,
+            "error": "SLOT_UNAVAILABLE",
+            "message": f"This appointment slot ({time_slot} on {appointment_date}) is already booked."
+        }), 409
 
     try:
         if user_id:
@@ -2962,7 +3064,11 @@ def api_reschedule_appointment(booking_ref):
     apt.appointment_date = str(new_date)
     apt.time_slot = new_slot
     apt.status = "Confirmed"
-    db.session.commit()
+    try:
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+        return jsonify({"success": False, "message": "Selected slot is already booked."}), 409
 
     try:
         if apt.user_id:
@@ -3605,7 +3711,7 @@ def api_admin_audit_logs():
 # AI HEALTHCARE ASSISTANT & SUPER APP NAVIGATION ENGINE (MediNear AI 4.0)
 # -----------------------------------------------------------------------------
 @app.route("/api/ai-chat", methods=["POST"])
-@csrf.exempt
+@limiter.limit("30 per minute")
 def api_ai_chat():
     """
     Intelligent Healthcare Super-App AI Assistant:
@@ -3894,17 +4000,17 @@ def view_report_file(report_id):
     if not report:
         abort(404)
 
-    # Ownership check
-    if report.user_id != user_id and session.get("user_role") not in ["admin", "healthcare_provider"]:
+    # Ownership / authorized provider check
+    if not can_access_medical_report(report, user_id, session.get("user_role")):
         abort(403)
 
-    if not os.path.exists(report.file_path):
+    safe_path = resolve_safe_instance_path(app.config["MEDICAL_REPORTS_FOLDER"], report.file_path)
+    if not safe_path or not os.path.exists(safe_path):
         abort(404)
 
-    return send_file(report.file_path, download_name=report.file_name)
+    return send_file(safe_path, download_name=secure_filename(report.file_name or "medical_report"), as_attachment=True)
 
 @app.route("/api/reports/compare", methods=["GET", "POST"])
-@csrf.exempt
 @login_required
 def api_compare_reports():
     """Unified report comparison API. Supports comparing two reports or querying historical biomarker trends."""
@@ -4220,6 +4326,17 @@ def api_book_video_consultation():
         if fam and fam.primary_user_id == user_id:
             patient_name = f"{fam.name} ({fam.relationship})"
 
+    # Prevent double booking same doctor video slot
+    existing_slot = Appointment.query.filter_by(
+        doctor_id=doctor.id, appointment_date=str(appointment_date), time_slot=str(time_slot)
+    ).first()
+    if existing_slot and existing_slot.status != "Cancelled":
+        return jsonify({
+            "success": False,
+            "error": "SLOT_UNAVAILABLE",
+            "message": f"Selected slot ({time_slot} on {appointment_date}) is already booked."
+        }), 409
+
     # Create Appointment
     booking_ref = f"APT-VID-{uuid.uuid4().hex[:6].upper()}"
     new_apt = Appointment(
@@ -4238,7 +4355,15 @@ def api_book_video_consultation():
         family_member_id=int(fam_id) if fam_id else None
     )
     db.session.add(new_apt)
-    db.session.commit()
+    try:
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+        return jsonify({
+            "success": False,
+            "error": "SLOT_UNAVAILABLE",
+            "message": f"Selected slot ({time_slot} on {appointment_date}) is already booked."
+        }), 409
 
     # Create Consultation Session
     cons_session = create_consultation_session(
@@ -4421,7 +4546,6 @@ def prescription_scanner():
 
 
 @app.route("/api/prescriptions/scan", methods=["POST"])
-@csrf.exempt
 @login_required
 def api_scan_prescription():
     """Uploads and runs OCR extraction on a medical prescription."""
@@ -4449,7 +4573,6 @@ def api_scan_prescription():
 
 
 @app.route("/api/prescriptions/<int:scan_id>/confirm-sync", methods=["POST"])
-@csrf.exempt
 @login_required
 def api_confirm_and_sync_prescription(scan_id):
     """Syncs confirmed scanned medicines to the smart medicine reminder module."""
@@ -4524,7 +4647,6 @@ def api_get_health_timeline():
 
 
 @app.route("/api/health-vitals/log", methods=["POST"])
-@csrf.exempt
 @login_required
 def api_log_health_vital():
     """Logs numeric vital signs (Blood Pressure, Sugar, SpO2, Temp, etc.). Supports batch and single entry."""
@@ -4601,7 +4723,6 @@ def api_log_health_vital():
 # 3. Emergency SOS & Medical Card Routes
 # -----------------------------------------------------------------------------
 @app.route("/api/emergency-sos/trigger", methods=["POST"])
-@csrf.exempt
 @login_required
 def api_trigger_sos():
     """Triggers an Emergency SOS alert, locates nearest trauma hospitals, and snapshots medical card."""
@@ -4720,7 +4841,6 @@ def api_get_wellness_today():
 
 
 @app.route("/api/wellness/update", methods=["POST"])
-@csrf.exempt
 @login_required
 def api_update_wellness():
     """Updates today's hydration, sleep, exercise, steps, or mood."""
@@ -4774,7 +4894,6 @@ def api_get_screenings():
 
 
 @app.route("/api/wellness/screenings/<int:screening_id>/complete", methods=["POST"])
-@csrf.exempt
 @login_required
 def api_complete_screening(screening_id):
     """Marks a preventive screening completed and schedules next due date."""
@@ -4787,7 +4906,6 @@ def api_complete_screening(screening_id):
 # 5. Smart Doctor Matching Route Upgrade
 # -----------------------------------------------------------------------------
 @app.route("/api/doctors/smart-match", methods=["GET", "POST"])
-@csrf.exempt
 def api_smart_doctor_match():
     """Intelligently matches and ranks doctors with explainable recommendation badges."""
     data = request.get_json(silent=True) or request.args.to_dict()
@@ -4820,7 +4938,177 @@ def api_smart_doctor_match():
         user_lng=user_lng,
         limit=20
     )
-    return jsonify({"success": True, "count": len(ranked_doctors), "doctors": ranked_doctors})
+    return jsonify({
+        "success": True,
+        "count": len(ranked_doctors),
+        "location_provided": user_lat is not None and user_lng is not None,
+        "doctors": ranked_doctors
+    })
+
+
+# -----------------------------------------------------------------------------
+# 5.1 Route & Navigation API (P0-F2)
+# -----------------------------------------------------------------------------
+def _is_valid_lat(val) -> bool:
+    """Return True if val is a valid latitude (-90 to 90)."""
+    try:
+        f = float(val)
+    except (TypeError, ValueError):
+        return False
+    return -90.0 <= f <= 90.0
+
+
+def _is_valid_lng(val) -> bool:
+    """Return True if val is a valid longitude (-180 to 180)."""
+    try:
+        f = float(val)
+    except (TypeError, ValueError):
+        return False
+    return -180.0 <= f <= 180.0
+
+
+def _fetch_osrm_route(origin_lat: float, origin_lng: float,
+                      dest_lat: float, dest_lng: float,
+                      timeout: int = 10) -> dict | None:
+    """
+    Call the public OSRM demo service for driving route geometry, distance, duration.
+
+    Returns dict with keys: route_geometry (GeoJSON LineString), distance_m,
+    duration_s, route_source ("osrm"). Returns None on any failure so the
+    caller can fall back to straight-line distance.
+    """
+    import urllib.request
+    base_url = app.config.get(
+        "OSRM_BASE_URL", "https://router.project-osrm.org"
+    ).rstrip("/")
+    url = (
+        f"{base_url}/route/v1/driving/"
+        f"{origin_lng},{origin_lat};{dest_lng},{dest_lat}"
+        f"?overview=full&geometries=geojson&steps=false"
+    )
+    try:
+        req = urllib.request.Request(
+            url,
+            headers={"User-Agent": "MediNearAI-RouteService/1.0"}
+        )
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        if data.get("code") != "Ok" or not data.get("routes"):
+            return None
+        route = data["routes"][0]
+        geometry = route.get("geometry")
+        return {
+            "route_geometry": geometry,
+            "distance_m": route.get("distance"),
+            "duration_s": route.get("duration"),
+            "route_source": "osrm",
+        }
+    except Exception:
+        return None
+
+
+@app.route("/api/route", methods=["GET", "POST"])
+def api_route():
+    """
+    Returns route geometry, distance, duration, and a Google Maps deep link
+    from the user's GPS origin to a doctor/clinic destination.
+
+    Query params or JSON body: origin_lat, origin_lng, dest_lat, dest_lng.
+    """
+    if request.method == "POST":
+        data = request.get_json(silent=True) or {}
+    else:
+        data = request.args.to_dict()
+
+    origin_lat = data.get("origin_lat")
+    origin_lng = data.get("origin_lng")
+    dest_lat = data.get("dest_lat")
+    dest_lng = data.get("dest_lng")
+
+    # Validate presence
+    for name, val in (("origin_lat", origin_lat), ("origin_lng", origin_lng),
+                      ("dest_lat", dest_lat), ("dest_lng", dest_lng)):
+        if val is None or val == "":
+            return jsonify({
+                "success": False,
+                "error": "MISSING_COORDINATE",
+                "message": f"{name} is required"
+            }), 400
+
+    # Validate types and ranges
+    try:
+        origin_lat = float(origin_lat)
+        origin_lng = float(origin_lng)
+        dest_lat = float(dest_lat)
+        dest_lng = float(dest_lng)
+    except (ValueError, TypeError):
+        return jsonify({
+            "success": False,
+            "error": "INVALID_COORDINATE",
+            "message": "All coordinates must be valid numbers"
+        }), 400
+
+    for name, val, validator in (("origin_lat", origin_lat, _is_valid_lat),
+                                 ("origin_lng", origin_lng, _is_valid_lng),
+                                 ("dest_lat", dest_lat, _is_valid_lat),
+                                 ("dest_lng", dest_lng, _is_valid_lng)):
+        if not validator(val):
+            return jsonify({
+                "success": False,
+                "error": "INVALID_COORDINATE",
+                "message": f"{name} out of valid range"
+            }), 400
+
+    # Try OSRM for actual driving route
+    osrm_result = _fetch_osrm_route(origin_lat, origin_lng, dest_lat, dest_lng)
+
+    if osrm_result:
+        route_source = "osrm"
+        distance_m = osrm_result["distance_m"]
+        duration_s = osrm_result["duration_s"]
+        route_geometry = osrm_result["route_geometry"]
+    else:
+        # Fallback: straight-line haversine distance, no geometry
+        from models import calculate_haversine_distance
+        dist_km = calculate_haversine_distance(
+            origin_lat, origin_lng, dest_lat, dest_lng
+        )
+        if dist_km is None:
+            return jsonify({
+                "success": False,
+                "error": "DISTANCE_CALCULATION_FAILED",
+                "message": "Could not calculate distance between coordinates"
+            }), 500
+        distance_m = dist_km * 1000.0
+        duration_s = None  # no driving duration without OSRM
+        route_geometry = None
+        route_source = "straight_line"
+
+    # Google Maps directions deep link
+    maps_url = (
+        f"https://www.google.com/maps/dir/?api=1&origin="
+        f"{origin_lat},{origin_lng}&destination={dest_lat},{dest_lng}"
+        f"&travelmode=driving"
+    )
+
+    return jsonify({
+        "success": True,
+        "origin": {"lat": origin_lat, "lng": origin_lng},
+        "destination": {"lat": dest_lat, "lng": dest_lng},
+        "distance_m": round(distance_m, 1),
+        "distance_km": round(distance_m / 1000.0, 2),
+        "duration_s": duration_s,
+        "duration_min": round(duration_s / 60.0, 1) if duration_s else None,
+        "route_geometry": route_geometry,
+        "route_source": route_source,
+        "google_maps_url": maps_url,
+        "note": (
+            "Route computed via public OSRM demo service (development/demo). "
+            "For production SLA, use a commercial routing provider."
+        ) if route_source == "osrm" else (
+            "OSRM unavailable; straight-line distance shown. No route geometry available."
+        )
+    })
 
 
 # -----------------------------------------------------------------------------
@@ -4898,9 +5186,14 @@ def api_notification_preferences():
             if user and not user.phone:
                 user.phone = cleaned
 
+    raw_email = data.get("verified_email")
+    if raw_email is not None and "@" in str(raw_email):
+        pref.verified_email = str(raw_email).strip().lower()
+
     bool_fields = [
         "whatsapp_enabled",
         "sms_enabled",
+        "email_enabled",
         "sms_fallback_enabled",
         "in_app_enabled",
         "appointment_reminders",
@@ -4960,7 +5253,11 @@ def api_whatsapp_webhook():
         mode = request.args.get("hub.mode")
         token = request.args.get("hub.verify_token")
         challenge = request.args.get("hub.challenge", "")
-        expected = os.environ.get("WHATSAPP_WEBHOOK_VERIFY_TOKEN", "medinear-wa-verify-token")
+        expected = (os.environ.get("WHATSAPP_WEBHOOK_VERIFY_TOKEN") or "").strip()
+        if not expected:
+            if app.config.get("IS_PRODUCTION"):
+                return jsonify({"success": False, "message": "Webhook verify token not configured."}), 503
+            expected = "medinear-wa-verify-token"
         if mode == "subscribe" and token and hmac.compare_digest(token, expected):
             return challenge, 200
         return jsonify({"success": False, "message": "Webhook verification failed."}), 403
@@ -5039,8 +5336,14 @@ def api_whatsapp_webhook():
 @csrf.exempt
 @limiter.limit("120 per minute")
 def api_sms_webhook():
-    """SMS gateway delivery receipt & STOP keyword callback endpoint."""
-    payload = request.get_json(silent=True) or request.form.to_dict() or {}
+    """SMS gateway delivery receipt & STOP keyword callback endpoint with signature verification."""
+    form_params = request.form.to_dict() if request.form else None
+    twilio_sig = request.headers.get("X-Twilio-Signature", "")
+    token_hdr = request.headers.get("X-SMS-Webhook-Token", "")
+    if not verify_sms_webhook_signature(request.url, form_params, twilio_sig, token_hdr):
+        return jsonify({"success": False, "message": "Invalid SMS webhook signature."}), 403
+
+    payload = request.get_json(silent=True) or form_params or {}
     msg_id = payload.get("MessageSid") or payload.get("message_id")
     status_val = (payload.get("MessageStatus") or payload.get("status") or "").upper()
     body_text = (payload.get("Body") or payload.get("text") or "").strip().upper()
@@ -5140,7 +5443,7 @@ def api_admin_update_notification_template(tpl_id):
 
 
 # -----------------------------------------------------------------------------
-# CSRF Error Handler
+# Centralized Error Handlers (No Traceback Leaks)
 # -----------------------------------------------------------------------------
 @app.errorhandler(CSRFError)
 def handle_csrf_error(e):
@@ -5148,6 +5451,24 @@ def handle_csrf_error(e):
         return jsonify({"success": False, "error": "CSRF_ERROR", "message": "CSRF token validation failed."}), 400
     flash("Session security token expired or missing. Please submit the form again.", "warning")
     return redirect(request.referrer or url_for("index"))
+
+
+@app.errorhandler(429)
+def handle_rate_limit(e):
+    if request.is_json or request.path.startswith("/api/"):
+        return jsonify({"success": False, "error": "RATE_LIMITED", "message": "Too many requests. Please wait a moment."}), 429
+    flash("Too many attempts. Please wait a moment and try again.", "warning")
+    return redirect(request.referrer or url_for("index"))
+
+
+@app.errorhandler(500)
+def handle_internal_error(e):
+    app.logger.exception("Unhandled application error: %s", e)
+    db.session.rollback()
+    if request.is_json or request.path.startswith("/api/"):
+        return jsonify({"success": False, "error": "INTERNAL_ERROR", "message": "An unexpected error occurred."}), 500
+    flash("An unexpected error occurred. Please try again.", "danger")
+    return redirect(url_for("index"))
 
 # -----------------------------------------------------------------------------
 # Main Application Runner

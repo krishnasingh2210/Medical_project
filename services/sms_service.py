@@ -181,12 +181,38 @@ def send_transactional_sms(
 
     # Safe Sandbox Dispatch when live gateway keys are unset
     msg_id = f"sms.sandbox.{uuid.uuid4().hex[:12]}"
-    logger.info("SMS sandbox sent to=%s id=%s", mask_phone(normalized), msg_id)
+    logger.info("SMS sandbox mock sent to=%s id=%s", mask_phone(normalized), msg_id)
     return {
         "success": True,
         "status": "SENT",
-        "provider": "sms_sandbox",
+        "provider": "sms_sandbox_mock",
         "provider_message_id": msg_id,
         "recipient": normalized,
+        "is_mock": True,
         "error": None,
     }
+
+
+def verify_sms_webhook_signature(raw_url: str, form_params: dict | None, signature_header: str, shared_token_header: str = "") -> bool:
+    """
+    Verifies incoming SMS webhook authenticity:
+    - If SMS_WEBHOOK_SECRET is configured, checks shared HMAC/secret header.
+    - If TWILIO_AUTH_TOKEN is configured and X-Twilio-Signature is present, validates HMAC-SHA1.
+    - In production, rejects unverified webhooks if neither secret is configured.
+    """
+    import hmac
+    import hashlib
+    webhook_secret = (os.environ.get("SMS_WEBHOOK_SECRET") or "").strip()
+    if webhook_secret:
+        return bool(shared_token_header and hmac.compare_digest(shared_token_header.strip(), webhook_secret))
+
+    twilio_token = (os.environ.get("TWILIO_AUTH_TOKEN") or "").strip()
+    if twilio_token and signature_header and form_params is not None:
+        s = raw_url + "".join(f"{k}{form_params[k]}" for k in sorted(form_params.keys()))
+        digest = base64.b64encode(hmac.new(twilio_token.encode("utf-8"), s.encode("utf-8"), hashlib.sha1).digest()).decode("utf-8")
+        return hmac.compare_digest(digest, signature_header.strip())
+
+    is_prod = (os.environ.get("FLASK_ENV", "development").strip().lower() == "production")
+    if is_prod:
+        return False
+    return (os.environ.get("DEMO_MODE", "true").lower() == "true")

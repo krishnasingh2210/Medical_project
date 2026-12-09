@@ -355,40 +355,42 @@ def parse_medicine_snippet(med_name: str, snippet: str) -> dict:
 # 3. Prescription Upload & Processing Orchestrator
 # -----------------------------------------------------------------------------
 def process_prescription_upload(user_id: int, file_storage: FileStorage, family_member_id: int = None, notes: str = None) -> tuple[dict, int]:
-    """Validates, stores, runs OCR, parses medicines, and saves ScannedPrescription record."""
+    """Validates in memory before disk write, stores, runs OCR, parses medicines, and saves ScannedPrescription."""
     if not file_storage or not file_storage.filename:
         return {"success": False, "message": "No file was selected for prescription scanning."}, 400
 
-    filename = secure_filename(file_storage.filename)
-    ext = filename.rsplit(".", 1)[-1].lower() if "." in filename else ""
-    if ext not in ALLOWED_PRESCRIPTION_EXTS:
-        return {"success": False, "message": f"Unsupported format '.{ext}'. Allowed: PDF, PNG, JPG, JPEG, WebP."}, 400
+    from services.security_service import validate_uploaded_file, resolve_safe_instance_path
+    from models import FamilyMember
+    from flask import current_app
 
-    upload_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "instance", "uploads", "scanned_prescriptions")
+    ok_file, err_msg, ext, raw_bytes = validate_uploaded_file(
+        file_storage, allowed_exts=ALLOWED_PRESCRIPTION_EXTS, max_bytes=MAX_FILE_SIZE_BYTES
+    )
+    if not ok_file:
+        return {"success": False, "message": err_msg}, 400
+
+    if family_member_id:
+        fam_check = FamilyMember.query.filter_by(id=family_member_id, primary_user_id=user_id).first()
+        if not fam_check:
+            return {"success": False, "message": "Invalid family member reference."}, 403
+
+    filename = secure_filename(file_storage.filename)
+    try:
+        upload_dir = current_app.config.get("SCANNED_PRESCRIPTIONS_FOLDER") or os.path.join(
+            os.path.dirname(os.path.abspath(__file__)), "..", "instance", "uploads", "scanned_prescriptions"
+        )
+    except Exception:
+        upload_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "instance", "uploads", "scanned_prescriptions")
     os.makedirs(upload_dir, exist_ok=True)
 
     timestamp = int(datetime.now().timestamp())
     saved_filename = f"scan_rx_{user_id}_{timestamp}_{filename}"
-    save_path = os.path.join(upload_dir, saved_filename)
-    file_storage.save(save_path)
+    save_path = resolve_safe_instance_path(upload_dir, saved_filename)
+    if not save_path:
+        return {"success": False, "message": "Invalid storage destination."}, 400
 
-    # Size check
-    file_size = os.path.getsize(save_path)
-    if file_size > MAX_FILE_SIZE_BYTES:
-        try:
-            os.remove(save_path)
-        except Exception:
-            pass
-        return {"success": False, "message": "Prescription file exceeds maximum allowed limit of 10MB."}, 400
-
-    # MIME & Magic Bytes Validation (Never execute or accept spoofed binaries)
-    valid_file, err_msg = _validate_file_magic_and_mime(save_path, ext, getattr(file_storage, "mimetype", None))
-    if not valid_file:
-        try:
-            os.remove(save_path)
-        except Exception:
-            pass
-        return {"success": False, "message": err_msg}, 400
+    with open(save_path, "wb") as fh:
+        fh.write(raw_bytes)
 
     # OCR Extraction
     raw_text, engine = extract_text_from_file(save_path, ext)
@@ -533,12 +535,16 @@ def sync_prescription_to_reminders(user_id: int, scanned_prescription_id: int, c
         )
         db.session.add(sched)
         created_schedules.append(sched)
+        item_id = item.get("id")
+        if item_id:
+            db_item = ScannedMedicineItem.query.filter_by(id=item_id, scanned_prescription_id=rx.id).first()
+            if db_item:
+                db_item.synced_to_reminder = True
+                db_item.is_confirmed = True
 
-    # Mark prescription as SYNCED_TO_REMINDER
-    rx.status = "SYNCED_TO_REMINDER"
-    for m in rx.medicines:
-        m.synced_to_reminder = True
-        m.is_confirmed = True
+    # Mark prescription status only after syncing explicitly confirmed items
+    if created_schedules:
+        rx.status = "SYNCED_TO_REMINDER"
 
     db.session.commit()
 

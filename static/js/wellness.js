@@ -148,7 +148,7 @@ function initWellnessDashboard() {
           }
         } else {
           btn.disabled = false;
-          alert(data.error || 'Failed to update screening.');
+          if (typeof showToast === 'function') showToast(data.error || data.message || 'Failed to update screening.', 'warning');
         }
       } catch (err) {
         btn.disabled = false;

@@ -203,10 +203,17 @@
                 </td>
                 <td class="text-end">
                   {% if apt.can_cancel %}
-                  <button type="button" class="btn btn-outline-danger btn-sm btn-trigger-cancel"
-                    data-id="{{ apt.booking_ref or apt.id }}" data-doctor="{{ apt.doctor_name }}">
-                    <i class="bi bi-x-circle"></i> Cancel
-                  </button>
+                  <div class="d-inline-flex gap-1">
+                    <button type="button" class="btn btn-outline-primary btn-sm btn-trigger-reschedule"
+                      data-id="{{ apt.booking_ref or apt.id }}" data-doctor="{{ apt.doctor_name }}"
+                      data-date="{{ apt.date }}" data-slot="{{ apt.time_slot }}">
+                      <i class="bi bi-calendar2-event"></i> Reschedule
+                    </button>
+                    <button type="button" class="btn btn-outline-danger btn-sm btn-trigger-cancel"
+                      data-id="{{ apt.booking_ref or apt.id }}" data-doctor="{{ apt.doctor_name }}">
+                      <i class="bi bi-x-circle"></i> Cancel
+                    </button>
+                  </div>
                   {% endif %}
                 </td>
               </tr>
@@ -425,6 +432,10 @@
                   <input class="form-check-input" type="checkbox" id="prefSmsFallbackEnabled">
                   <label class="form-check-label small" for="prefSmsFallbackEnabled">Automatic SMS Fallback if WhatsApp Fails</label>
                 </div>
+                <div class="form-check form-switch mb-2">
+                  <input class="form-check-input" type="checkbox" id="prefEmailEnabled">
+                  <label class="form-check-label small" for="prefEmailEnabled">Email Alerts (SMTP / Sandbox)</label>
+                </div>
                 <div class="form-check form-switch">
                   <input class="form-check-input" type="checkbox" id="prefInAppEnabled">
                   <label class="form-check-label small" for="prefInAppEnabled">In-App Notification Bell</label>
@@ -529,6 +540,43 @@
     </div>
   </div>
 </div>
+
+<!-- Reschedule Appointment Modal -->
+<div class="modal fade" id="rescheduleAppointmentModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow-lg rounded-4">
+      <div class="modal-header py-3 px-4 border-bottom bg-primary-subtle text-primary">
+        <h5 class="modal-title fw-bold"><i class="bi bi-calendar2-event me-1"></i> Reschedule Appointment</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body p-4">
+        <p class="mb-2">Select a new date and slot for <strong id="reschedDoctorTarget">Doctor</strong></p>
+        <p class="text-muted small">Booking Ref: <code id="reschedBookingRefTarget">APT-0000</code></p>
+        <div class="mb-3">
+          <label class="form-label fw-semibold small text-dark" for="reschedDateInput">New Date *</label>
+          <input type="date" class="form-control" id="reschedDateInput" required>
+        </div>
+        <div class="mb-2">
+          <label class="form-label fw-semibold small text-dark" for="reschedSlotSelect">Preferred Time Slot *</label>
+          <select class="form-select" id="reschedSlotSelect">
+            <option value="10:00 AM">10:00 AM</option>
+            <option value="11:00 AM">11:00 AM</option>
+            <option value="12:30 PM">12:30 PM</option>
+            <option value="04:00 PM">04:00 PM</option>
+            <option value="05:30 PM">05:30 PM</option>
+            <option value="07:00 PM">07:00 PM</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-footer border-0 px-4 pb-4 pt-0">
+        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Close</button>
+        <button type="button" class="btn btn-primary-teal" id="btnConfirmReschedule">
+          <i class="bi bi-check2-circle"></i> Confirm Reschedule
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
 {% endblock %}
 
 {% block scripts %}
@@ -606,6 +654,66 @@
       });
     }
 
+    // Reschedule Appointment Modal Logic
+    let reschedRow = null;
+    let reschedRef = '';
+    const reschedModalEl = document.getElementById('rescheduleAppointmentModal');
+    const reschedModal = reschedModalEl ? new bootstrap.Modal(reschedModalEl) : null;
+    document.addEventListener('click', (e) => {
+      const btn = e.target.closest('.btn-trigger-reschedule');
+      if (!btn) return;
+      reschedRow = btn.closest('.appointment-row');
+      reschedRef = btn.getAttribute('data-id') || '';
+      const docEl = document.getElementById('reschedDoctorTarget');
+      const refEl = document.getElementById('reschedBookingRefTarget');
+      const dateEl = document.getElementById('reschedDateInput');
+      const slotEl = document.getElementById('reschedSlotSelect');
+      if (docEl) docEl.textContent = btn.getAttribute('data-doctor') || 'Doctor';
+      if (refEl) refEl.textContent = reschedRef;
+      if (dateEl) dateEl.value = btn.getAttribute('data-date') || '';
+      if (slotEl && btn.getAttribute('data-slot')) slotEl.value = btn.getAttribute('data-slot');
+      if (reschedModal) reschedModal.show();
+    });
+
+    const confirmReschedBtn = document.getElementById('btnConfirmReschedule');
+    if (confirmReschedBtn) {
+      confirmReschedBtn.addEventListener('click', async () => {
+        const newDate = document.getElementById('reschedDateInput')?.value || '';
+        const newSlot = document.getElementById('reschedSlotSelect')?.value || '';
+        if (!newDate || !newSlot) {
+          showToast('Please select both a date and time slot.', 'warning');
+          return;
+        }
+        confirmReschedBtn.disabled = true;
+        confirmReschedBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Updating...';
+        try {
+          const resp = await fetch(`/api/appointments/${encodeURIComponent(reschedRef)}/reschedule`, {
+            method: 'POST',
+            headers: getDashCsrfHeaders(true),
+            body: JSON.stringify({ appointment_date: newDate, time_slot: newSlot })
+          });
+          const data = await resp.json();
+          if (resp.ok && data.success) {
+            if (reschedRow) {
+              const dtCell = reschedRow.querySelector('td:nth-child(4)');
+              if (dtCell) {
+                dtCell.innerHTML = `<div class="fw-semibold text-dark">${newDate}</div><div class="text-primary fw-medium" style="font-size: 0.82rem;"><i class="bi bi-clock"></i> ${newSlot}</div>`;
+              }
+            }
+            if (reschedModal) reschedModal.hide();
+            showToast(data.message || 'Appointment rescheduled!', 'success');
+          } else {
+            showToast(data.message || 'Unable to reschedule slot.', 'warning');
+          }
+        } catch (err) {
+          showToast('Network error while rescheduling.', 'error');
+        } finally {
+          confirmReschedBtn.disabled = false;
+          confirmReschedBtn.innerHTML = '<i class="bi bi-check2-circle"></i> Confirm Reschedule';
+        }
+      });
+    }
+
     function syncCustomAppointments() {
       try {
         const key = 'medinear_custom_appointments';
@@ -679,6 +787,7 @@
           setCheck('prefWhatsappEnabled', p.whatsapp_enabled);
           setCheck('prefSmsEnabled', p.sms_enabled);
           setCheck('prefSmsFallbackEnabled', p.sms_fallback_enabled);
+          setCheck('prefEmailEnabled', p.email_enabled !== false);
           setCheck('prefInAppEnabled', p.in_app_enabled);
           setCheck('prefApptAlerts', p.appointment_reminders);
           setCheck('prefMedReminders', p.medicine_reminders);
@@ -710,8 +819,9 @@
           return;
         }
         tbody.innerHTML = logs.map(l => {
-          const chBadge = l.channel === 'whatsapp' ? 'bg-success-subtle text-success'
-            : (l.channel === 'sms' ? 'bg-primary-subtle text-primary' : 'bg-secondary-subtle text-secondary');
+          const chUpper = (l.channel || '').toUpperCase();
+          const chBadge = chUpper === 'WHATSAPP' ? 'bg-success-subtle text-success'
+            : (chUpper === 'SMS' ? 'bg-primary-subtle text-primary' : (chUpper === 'EMAIL' ? 'bg-info-subtle text-info' : 'bg-secondary-subtle text-secondary'));
           const stBadge = ['SENT', 'DELIVERED', 'READ'].includes(l.delivery_status) ? 'bg-success'
             : (l.delivery_status === 'FAILED' ? 'bg-danger' : 'bg-warning text-dark');
           const ts = (l.created_at || '').replace('T', ' ').slice(0, 19);
@@ -742,6 +852,7 @@
           whatsapp_enabled: !!document.getElementById('prefWhatsappEnabled')?.checked,
           sms_enabled: !!document.getElementById('prefSmsEnabled')?.checked,
           sms_fallback_enabled: !!document.getElementById('prefSmsFallbackEnabled')?.checked,
+          email_enabled: !!document.getElementById('prefEmailEnabled')?.checked,
           in_app_enabled: !!document.getElementById('prefInAppEnabled')?.checked,
           appointment_reminders: !!document.getElementById('prefApptAlerts')?.checked,
           medicine_reminders: !!document.getElementById('prefMedReminders')?.checked,
@@ -756,8 +867,11 @@
           });
           const data = await res.json();
           if (msgEl) {
-            msgEl.textContent = data.message || (data.success ? 'Saved!' : 'Error saving preferences.');
-            msgEl.className = data.success ? 'small text-success fw-semibold' : 'small text-danger';
+            msgEl.textContent = data.message || (res.ok && data.success ? 'Saved!' : 'Error saving preferences.');
+            msgEl.className = (res.ok && data.success) ? 'small text-success fw-semibold' : 'small text-danger';
+          }
+          if (res.ok && data.success) {
+            showToast('Notification settings updated.', 'success');
           }
           await loadNotificationPrefsAndHistory();
         } catch (err) {

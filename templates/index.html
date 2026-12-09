@@ -380,8 +380,10 @@
 
           <!-- Verification & Sample Data Badges -->
           <div class="d-flex align-items-center justify-content-between mb-2">
-            {% if doctor.verification_status %}
+            {% if doctor.verification_status and not doctor.is_sample_data %}
               <span class="badge-verified"><i class="bi bi-patch-check-fill"></i> Verified Practitioner</span>
+            {% elif doctor.is_sample_data %}
+              <span class="badge bg-light text-secondary border"><i class="bi bi-info-circle"></i> Demo Listing</span>
             {% endif %}
             <span class="badge-sample-data">Siliguri, WB</span>
           </div>

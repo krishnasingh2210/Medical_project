@@ -85,10 +85,12 @@ def _default_http_post(url: str, headers: dict, body_bytes: bytes, timeout: int 
 
 
 def verify_whatsapp_webhook_signature(raw_body: bytes | str, signature_header: str) -> bool:
-    """Verifies Meta X-Hub-Signature-256 HMAC-SHA256 webhook signature."""
+    """Verifies Meta X-Hub-Signature-256 HMAC-SHA256 webhook signature (required in production)."""
     secret = get_whatsapp_config().get("app_secret")
     if not secret:
-        # Allow local/demo verification only when secret isn't configured in sandbox mode
+        is_prod = (os.environ.get("FLASK_ENV", "development").strip().lower() == "production")
+        if is_prod:
+            return False
         return (os.environ.get("DEMO_MODE", "true").lower() == "true")
     if not signature_header or not signature_header.startswith("sha256="):
         return False
@@ -258,12 +260,13 @@ def send_whatsapp_message(
 
     # Structured Sandbox / Demo dispatch when live credentials are absent
     sandbox_id = f"wamid.sandbox.{uuid.uuid4().hex[:12]}"
-    logger.info("WhatsApp sandbox sent template=%s to=%s id=%s", template_name, mask_phone(normalized), sandbox_id)
+    logger.info("WhatsApp sandbox mock sent template=%s to=%s id=%s", template_name, mask_phone(normalized), sandbox_id)
     return {
         "success": True,
         "status": "SENT",
-        "provider": "whatsapp_sandbox",
+        "provider": "whatsapp_sandbox_mock",
         "provider_message_id": sandbox_id,
         "recipient": normalized,
+        "is_mock": True,
         "error": None,
     }

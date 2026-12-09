@@ -161,9 +161,9 @@
                   <tr>
                     <td>
                       <i class="bi bi-file-earmark-medical text-primary me-1"></i>
-                      <strong>{{ p.filename[:20] }}...</strong>
+                      <strong>{{ (p.original_filename or p.stored_filename or 'Prescription')[:24] }}</strong>
                     </td>
-                    <td>{{ p.doctor_name or 'Dr. General Physician' }}</td>
+                    <td>{{ p.doctor_detected or 'Verified via Review' }}</td>
                     <td>
                       <span class="badge bg-primary-subtle text-primary border border-primary-subtle">
                         {{ p.medicines|length }} item(s)

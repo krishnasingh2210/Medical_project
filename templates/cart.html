@@ -165,16 +165,20 @@
       let currentVal = parseInt(input.value);
       const newQty = action === 'increase' ? currentVal + 1 : currentVal - 1;
 
-      const res = await fetch('/api/cart/update', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
-        body: JSON.stringify({ item_id: parseInt(itemId), quantity: newQty })
-      });
-      const data = await res.json();
-      if (data.success) {
-        window.location.reload();
-      } else {
-        alert(data.message || 'Error updating cart.');
+      try {
+        const res = await fetch('/api/cart/update', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
+          body: JSON.stringify({ item_id: parseInt(itemId), quantity: newQty })
+        });
+        const data = await res.json();
+        if (res.ok && data.success) {
+          window.location.reload();
+        } else {
+          showToast(data.message || 'Error updating cart.', 'warning');
+        }
+      } catch (err) {
+        showToast('Network error updating cart.', 'error');
       }
     });
   });
@@ -182,16 +186,22 @@
   document.querySelectorAll('.delete-item-btn').forEach(btn => {
     btn.addEventListener('click', async function() {
       const itemId = this.getAttribute('data-item-id');
-      if (confirm('Remove this item from your cart?')) {
+      const ok = await window.medinearConfirm('Remove this item from your cart?', 'Remove Item', 'Remove', 'btn-danger');
+      if (!ok) return;
+      try {
         const res = await fetch('/api/cart/update', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
           body: JSON.stringify({ item_id: parseInt(itemId), quantity: 0 })
         });
         const data = await res.json();
-        if (data.success) {
+        if (res.ok && data.success) {
           window.location.reload();
+        } else {
+          showToast(data.message || 'Could not remove item.', 'warning');
         }
+      } catch (err) {
+        showToast('Network error updating cart.', 'error');
       }
     });
   });
@@ -199,15 +209,21 @@
   const clearBtn = document.getElementById('clearCartBtn');
   if (clearBtn) {
     clearBtn.addEventListener('click', async function() {
-      if (confirm('Are you sure you want to empty your entire cart?')) {
+      const ok = await window.medinearConfirm('Are you sure you want to empty your entire cart?', 'Empty Cart', 'Clear Cart', 'btn-danger');
+      if (!ok) return;
+      try {
         const res = await fetch('/api/cart/clear', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken }
         });
         const data = await res.json();
-        if (data.success) {
+        if (res.ok && data.success) {
           window.location.reload();
+        } else {
+          showToast(data.message || 'Could not clear cart.', 'warning');
         }
+      } catch (err) {
+        showToast('Network error clearing cart.', 'error');
       }
     });
   }

@@ -79,6 +79,8 @@ def match_doctors_smart(
     4. Language fluency match (max 10 pts)
     5. Availability & rating (max 10 pts)
     """
+    # Track whether user GPS coordinates were provided or defaults were used
+    location_source = "gps" if (user_lat is not None and user_lng is not None) else "default"
     ref_lat = user_lat if user_lat is not None else SILIGURI_DEFAULT_COORDS["lat"]
     ref_lng = user_lng if user_lng is not None else SILIGURI_DEFAULT_COORDS["lng"]
 
@@ -200,6 +202,7 @@ def match_doctors_smart(
         doc_dict = doc.to_dict()
         doc_dict["match_score"] = total_score
         doc_dict["distance_km"] = round(dist, 1)
+        doc_dict["location_source"] = location_source
         doc_dict["match_reasons"] = reasons
         doc_dict["recommendation_badge"] = f"⭐ {total_score}% Match: {badge_summary}"
 

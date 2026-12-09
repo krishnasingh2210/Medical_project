@@ -359,8 +359,11 @@ function initVideoConsultation() {
 
   // End Call
   if (btnEndCall) {
-    btnEndCall.addEventListener('click', () => {
-      if (confirm('Are you sure you want to exit the video consultation?')) {
+    btnEndCall.addEventListener('click', async () => {
+      const ok = window.medinearConfirm
+        ? await window.medinearConfirm('Are you sure you want to exit the video consultation?', 'End Consultation', 'End Call', 'btn-danger')
+        : true;
+      if (ok) {
         terminateCall();
       }
     });
@@ -452,15 +455,15 @@ function initVideoConsultation() {
           })
         });
         const data = await res.json();
-        if (data.success) {
-          alert('Consultation marked completed. Digital prescription officially issued.');
-          terminateCall();
+        if (res.ok && data.success) {
+          showNotification('Consultation marked completed. Digital prescription officially issued.');
+          setTimeout(terminateCall, 700);
         } else {
-          alert(data.message || 'Could not conclude consultation.');
+          if (typeof showToast === 'function') showToast(data.message || 'Could not conclude consultation.', 'warning');
           if (submitBtn) submitBtn.disabled = false;
         }
       } catch (err) {
-        alert('Network error finalizing consultation.');
+        if (typeof showToast === 'function') showToast('Network error finalizing consultation.', 'error');
         if (submitBtn) submitBtn.disabled = false;
       }
     });

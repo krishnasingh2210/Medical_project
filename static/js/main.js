@@ -310,6 +310,117 @@ function showToast(message, type = 'info', duration = 4500) {
 }
 
 /**
+ * Accessible Bootstrap 5 Confirmation & Prompt Modals (replaces native alert/confirm/prompt)
+ */
+window.medinearAlert = function(message, type = 'info') {
+  if (typeof showToast === 'function') {
+    showToast(String(message || ''), type, 4500);
+  }
+};
+
+window.medinearConfirm = function(message, title = 'Please Confirm', confirmLabel = 'Confirm', confirmClass = 'btn-primary-teal') {
+  return new Promise((resolve) => {
+    if (!window.bootstrap || !document.body) {
+      resolve(true);
+      return;
+    }
+    const existing = document.getElementById('medinearGlobalConfirmModal');
+    if (existing) existing.remove();
+    const wrapper = document.createElement('div');
+    wrapper.innerHTML = `
+      <div class="modal fade" id="medinearGlobalConfirmModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+          <div class="modal-content border-0 shadow-lg rounded-4">
+            <div class="modal-header py-3 px-4 border-bottom">
+              <h5 class="modal-title fw-bold" id="mnConfirmTitle"></h5>
+              <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4" id="mnConfirmBody"></div>
+            <div class="modal-footer border-0 px-4 pb-4 pt-0">
+              <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+              <button type="button" class="btn ${confirmClass}" id="mnConfirmOkBtn">${confirmLabel}</button>
+            </div>
+          </div>
+        </div>
+      </div>`;
+    const modalEl = wrapper.firstElementChild;
+    document.body.appendChild(modalEl);
+    modalEl.querySelector('#mnConfirmTitle').textContent = title;
+    modalEl.querySelector('#mnConfirmBody').textContent = String(message || '');
+    const modal = new bootstrap.Modal(modalEl);
+    let settled = false;
+    modalEl.querySelector('#mnConfirmOkBtn').addEventListener('click', () => {
+      settled = true;
+      modal.hide();
+      resolve(true);
+    });
+    modalEl.addEventListener('hidden.bs.modal', () => {
+      if (!settled) resolve(false);
+      modalEl.remove();
+    });
+    modal.show();
+  });
+};
+
+window.medinearPrompt = function(message, defaultValue = '', title = 'Enter Details') {
+  return new Promise((resolve) => {
+    if (!window.bootstrap || !document.body) {
+      resolve(defaultValue || null);
+      return;
+    }
+    const existing = document.getElementById('medinearGlobalPromptModal');
+    if (existing) existing.remove();
+    const wrapper = document.createElement('div');
+    wrapper.innerHTML = `
+      <div class="modal fade" id="medinearGlobalPromptModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+          <div class="modal-content border-0 shadow-lg rounded-4">
+            <div class="modal-header py-3 px-4 border-bottom">
+              <h5 class="modal-title fw-bold" id="mnPromptTitle"></h5>
+              <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4">
+              <label class="form-label fw-semibold small text-dark" id="mnPromptLabel" for="mnPromptInput"></label>
+              <input type="text" class="form-control" id="mnPromptInput">
+            </div>
+            <div class="modal-footer border-0 px-4 pb-4 pt-0">
+              <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+              <button type="button" class="btn btn-primary-teal" id="mnPromptOkBtn">Submit</button>
+            </div>
+          </div>
+        </div>
+      </div>`;
+    const modalEl = wrapper.firstElementChild;
+    document.body.appendChild(modalEl);
+    modalEl.querySelector('#mnPromptTitle').textContent = title;
+    modalEl.querySelector('#mnPromptLabel').textContent = String(message || '');
+    const inputEl = modalEl.querySelector('#mnPromptInput');
+    inputEl.value = defaultValue || '';
+    const modal = new bootstrap.Modal(modalEl);
+    let settled = false;
+    const submitVal = () => {
+      settled = true;
+      const val = inputEl.value;
+      modal.hide();
+      resolve(val);
+    };
+    modalEl.querySelector('#mnPromptOkBtn').addEventListener('click', submitVal);
+    inputEl.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        submitVal();
+      }
+    });
+    modalEl.addEventListener('hidden.bs.modal', () => {
+      if (!settled) resolve(null);
+      modalEl.remove();
+    });
+    modal.show();
+    setTimeout(() => inputEl.focus(), 180);
+  });
+};
+
+/**
  * Initializes location triggers, pills, and change location modal
  */
 function initLocationSystem() {

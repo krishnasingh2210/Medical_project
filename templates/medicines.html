@@ -332,7 +332,7 @@
         } else {
           this.innerHTML = originalHtml;
           this.disabled = false;
-          alert(data.message || 'Could not add product to cart.');
+          if (typeof showToast === 'function') showToast(data.message || 'Could not add product to cart.', 'warning');
         }
       } catch (err) {
         this.innerHTML = originalHtml;

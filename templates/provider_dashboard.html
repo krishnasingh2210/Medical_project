@@ -316,7 +316,9 @@ function filterApts(type) {
 async function updateAptStatus(aptId, status) {
   let note = '';
   if (status === 'Cancelled') {
-    note = prompt('Reason for cancelling consultation (optional):') || 'Doctor unavailable at this slot';
+    const entered = await window.medinearPrompt('Reason for cancelling consultation (optional):', 'Doctor unavailable at this slot', 'Cancel Consultation');
+    if (entered === null) return;
+    note = entered || 'Doctor unavailable at this slot';
   }
 
   try {
@@ -329,20 +331,21 @@ async function updateAptStatus(aptId, status) {
       body: JSON.stringify({ status: status, note: note })
     });
     const data = await res.json();
-    if (data.success) {
-      alert(`Appointment #${aptId} updated to ${status}. Patient notified.`);
-      window.location.reload();
+    if (res.ok && data.success) {
+      showToast(`Appointment #${aptId} updated to ${status}. Patient notified.`, 'success');
+      setTimeout(() => window.location.reload(), 600);
     } else {
-      alert(data.message || 'Error updating appointment status');
+      showToast(data.message || 'Error updating appointment status', 'error');
     }
   } catch (err) {
     console.error(err);
-    alert('Network error while updating appointment.');
+    showToast('Network error while updating appointment.', 'error');
   }
 }
 
-function cancelAptPrompt(aptId) {
-  if (confirm('Are you sure you want to cancel this consultation?')) {
+async function cancelAptPrompt(aptId) {
+  const ok = await window.medinearConfirm('Are you sure you want to cancel this consultation?', 'Cancel Consultation', 'Yes, Cancel', 'btn-danger');
+  if (ok) {
     updateAptStatus(aptId, 'Cancelled');
   }
 }
@@ -376,15 +379,15 @@ async function saveDoctorProfile() {
       })
     });
     const data = await res.json();
-    if (data.success) {
-      alert('Clinical profile settings saved successfully.');
-      window.location.reload();
+    if (res.ok && data.success) {
+      showToast('Clinical profile settings saved successfully.', 'success');
+      setTimeout(() => window.location.reload(), 600);
     } else {
-      alert(data.message || 'Error updating clinical profile');
+      showToast(data.message || 'Error updating clinical profile', 'error');
     }
   } catch (err) {
     console.error(err);
-    alert('Network error while updating clinical profile.');
+    showToast('Network error while updating clinical profile.', 'error');
   }
 }
 </script>

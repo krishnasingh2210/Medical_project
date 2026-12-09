@@ -189,7 +189,7 @@
       } else {
         btn.innerHTML = originalText;
         btn.disabled = false;
-        alert(data.message || 'Could not add to cart.');
+        if (typeof showToast === 'function') showToast(data.message || 'Could not add to cart.', 'warning');
       }
     })
     .catch(err => {

@@ -172,7 +172,7 @@ def delete_emergency_contact(user_id: int, contact_id: int) -> tuple[dict, int]:
 # -----------------------------------------------------------------------------
 def get_emergency_medical_card(user_id: int) -> dict:
     """Generates a shareable, vital Emergency Medical Card from patient records."""
-    user = User.query.get(user_id)
+    user = db.session.get(User, user_id)
     if not user:
         return {"success": False, "message": "User not found."}, 404
 
@@ -236,7 +236,7 @@ def trigger_emergency_sos(user_id: int, lat: float = None, lng: float = None, lo
     Handles emergency SOS trigger: locates nearest 24/7 trauma hospitals,
     snapshots the medical card, creates audit log, and outputs simulated alerts.
     """
-    user = User.query.get(user_id)
+    user = db.session.get(User, user_id)
     if not user:
         return {"success": False, "message": "User not found."}, 404
 
@@ -292,6 +292,22 @@ def trigger_emergency_sos(user_id: int, lat: float = None, lng: float = None, lo
     )
     db.session.add(sos_record)
     db.session.commit()
+
+    try:
+        from services.notification_service import dispatch_notification_event
+        dispatch_notification_event(
+            event_type="EMERGENCY_SOS_TRIGGERED",
+            user_id=user_id,
+            event_key=f"SOS:{sos_record.id}",
+            variables={"locality": use_locality},
+            entity_type="EmergencySOSLog",
+            entity_id=str(sos_record.id),
+            link_url="/dashboard",
+            recipient_phone=user.phone,
+            create_in_app=True,
+        )
+    except Exception:
+        pass
 
     return {
         "success": True,

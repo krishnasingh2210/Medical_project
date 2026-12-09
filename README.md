@@ -3,7 +3,7 @@
 [![Python 3.12](https://img.shields.io/badge/python-3.12+-blue.svg)](https://www.python.org/downloads/)
 [![Flask 3.0](https://img.shields.io/badge/flask-3.0-green.svg)](https://flask.palletsprojects.com/)
 [![SQLite / PostgreSQL](https://img.shields.io/badge/database-SQLite%20%7C%20PostgreSQL-blueviolet.svg)](https://www.sqlite.org/)
-[![Tests Passing](https://img.shields.io/badge/pytest-44%20passed-brightgreen.svg)](tests/)
+[![Tests Passing](https://img.shields.io/badge/pytest-77%20passed-brightgreen.svg)](tests/)
 [![Render](https://img.shields.io/badge/Deploy%20to-Render-46E3B7.svg)](https://render.com)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
@@ -197,14 +197,17 @@ python test_backend.py
 
 ### Run Specific Test Suites
 ```powershell
+# Complete regression, security, notifications & AI suite (77 tests)
+python -m pytest -v
+
 # Core routes, security, appointments & provider moderation (16 tests)
 python -m pytest tests/test_app.py -v
 
-# E-commerce, cart, checkout, state machine, delivery & labs (9 tests)
-python -m pytest tests/test_superapp.py -v
+# Security hardening, IDOR, uploads, lockout, reset & email mock tests (6 tests)
+python -m pytest tests/test_security_and_hardening.py -v
 
-# Universal search, provider console, complaints, idempotency & AI 4.0 (7 tests)
-python -m pytest tests/test_v4_features.py -v
+# WhatsApp, SMS & Email notifications lifecycle (8 tests)
+python -m pytest tests/test_whatsapp_sms_notifications.py -v
 ```
 
 ---
@@ -234,10 +237,16 @@ The repository comes pre-configured with `render.yaml`, `Procfile`, and `.python
    - **Start Command**: `gunicorn --worker-class gthread --threads 8 --timeout 120 --bind 0.0.0.0:$PORT app:app`
 4. Under **Advanced** &rarr; **Environment Variables**, add:
    - `PYTHON_VERSION`: `3.12.0`
-   - `SECRET_KEY`: `<your-random-secret-key>`
+   - `FLASK_ENV`: `production`
    - `FLASK_DEBUG`: `0`
-   - `DATABASE_URL`: *(Optional: connect a free Render PostgreSQL database or leave blank for automatic SQLite storage)*
-   - `GEMINI_API_KEY`: *(Optional: your Google Gemini API key for live LLM responses)*
+   - `SECRET_KEY`: `<your-strong-random-secret-key>`
+   - `AUTO_SEED_DEMO`: `false`
+   - `DEMO_MODE`: `false`
+   - `DATABASE_URL`: *(Render PostgreSQL connection URL)*
+   - `APP_BASE_URL`: `<https://your-service.onrender.com>`
+   - `GEMINI_API_KEY` & `GEMINI_MODEL=gemini-3.5-flash-lite`: *(Optional for live LLM responses)*
+   - `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`: *(Optional Razorpay credentials)*
+   - `WHATSAPP_*`, `SMS_*`, `SMTP_*`: *(Optional live WhatsApp, SMS, and SMTP Email credentials; otherwise runs in labeled sandbox mock mode)*
 5. Click **Create Web Service**.
 
 ---

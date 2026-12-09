@@ -25,6 +25,7 @@ from models import (
 )
 from services.whatsapp_service import send_whatsapp_message, normalize_phone, mask_phone
 from services.sms_service import send_transactional_sms
+from services.email_service import send_email_notification
 
 logger = logging.getLogger("medinear.notifications")
 
@@ -296,6 +297,15 @@ EVENT_CATALOG = {
         "sms_text": "Refill Reminder: Only {remaining_qty} dose(s) remaining for {medicine_name}. Reorder medicines at {link_url}",
         "default_link": "/medicines",
     },
+    "EMERGENCY_SOS_TRIGGERED": {
+        "category": "emergency",
+        "pref_field": None,
+        "in_app_category": "alert",
+        "whatsapp_template": "medinear_sos_notice_v1",
+        "title": "Emergency SOS Initiated",
+        "sms_text": "MediNear AI: Emergency SOS card opened ({locality}). For live ambulance dispatch call 108 or 112 immediately.",
+        "default_link": "/dashboard",
+    },
 }
 
 
@@ -329,6 +339,7 @@ def get_or_create_preference(user_id: int, default_phone: str | None = None, aut
         user_id=user_id,
         whatsapp_enabled=True,
         sms_enabled=True,
+        email_enabled=True,
         in_app_enabled=True,
         sms_fallback_enabled=True,
         appointment_reminders=True,
@@ -336,6 +347,7 @@ def get_or_create_preference(user_id: int, default_phone: str | None = None, aut
         order_updates=True,
         report_updates=True,
         verified_phone=phone,
+        verified_email=user.email if user else None,
         consent_given=bool(auto_consent_if_none),
         consent_source="explicit_opt_in" if auto_consent_if_none else "unset",
         consent_timestamp=get_utc_now() if auto_consent_if_none else None,
@@ -402,6 +414,8 @@ def _deliver_external_channels_for_event(
     recipient_phone: str | None,
     wa_sender=None,
     sms_sender=None,
+    email_sender=None,
+    title: str = "MediNear AI Update",
 ):
     """
     Executes WhatsApp -> SMS Fallback pipeline inside an active Flask app context
@@ -472,10 +486,12 @@ def _deliver_external_channels_for_event(
 
     wa_fn = wa_sender or send_whatsapp_message
     sms_fn = sms_sender or send_transactional_sms
+    email_fn = email_sender or send_email_notification
     consent_ref = f"OPTIN:{pref.consent_source}:{pref.consent_timestamp.strftime('%Y%m%d') if pref.consent_timestamp else 'active'}"
 
     wa_succeeded = False
     sms_succeeded = False
+    email_succeeded = False
 
     # 3. Primary Channel: WhatsApp Business API
     if pref.whatsapp_enabled:
@@ -531,9 +547,36 @@ def _deliver_external_channels_for_event(
             consent_reference=consent_ref,
         ))
 
-    if wa_succeeded or sms_succeeded:
+    # 5. Transactional Email Notification (SMTP or clearly labeled mock)
+    if getattr(pref, "email_enabled", True):
+        u_obj = db.session.get(User, user_id) if user_id else None
+        target_email = getattr(pref, "verified_email", None) or (u_obj.email if u_obj else None)
+        if target_email:
+            email_res = email_fn(
+                to_email=target_email,
+                subject=title or "MediNear AI Healthcare Update",
+                body_text=sms_text,
+            )
+            email_succeeded = bool(email_res.get("success"))
+            db.session.add(MessageLog(
+                event_id=event_rec.id,
+                event_key=event_rec.event_key,
+                user_id=user_id,
+                event_type=event_type,
+                channel="EMAIL",
+                provider=email_res.get("provider"),
+                recipient=target_email,
+                template_name=event_type,
+                message_preview=sms_text[:240],
+                delivery_status="SENT" if email_succeeded else "FAILED",
+                provider_message_id=email_res.get("provider_message_id"),
+                error_details=email_res.get("error"),
+                consent_reference=consent_ref,
+            ))
+
+    if wa_succeeded or sms_succeeded or email_succeeded:
         event_rec.status = "PROCESSED"
-    elif pref.whatsapp_enabled or pref.sms_enabled:
+    elif pref.whatsapp_enabled or pref.sms_enabled or getattr(pref, "email_enabled", True):
         event_rec.status = "FAILED"
     else:
         event_rec.status = "SKIPPED"
@@ -566,6 +609,7 @@ def dispatch_notification_event(
     async_dispatch: bool | None = None,
     wa_sender=None,
     sms_sender=None,
+    email_sender=None,
 ) -> dict:
     """
     Central entry point for emitting any MediNear AI healthcare notification event:
@@ -639,7 +683,13 @@ def dispatch_notification_event(
         except Exception:
             is_testing = True
             app_obj = None
-        run_async = (not is_testing) and (app_obj is not None) and (wa_sender is None) and (sms_sender is None)
+        run_async = (
+            (not is_testing)
+            and (app_obj is not None)
+            and (wa_sender is None)
+            and (sms_sender is None)
+            and (email_sender is None)
+        )
     else:
         run_async = bool(async_dispatch)
         app_obj = current_app._get_current_object() if run_async else None
@@ -654,6 +704,8 @@ def dispatch_notification_event(
         "recipient_phone": recipient_phone,
         "wa_sender": wa_sender,
         "sms_sender": sms_sender,
+        "email_sender": email_sender,
+        "title": title,
     }
 
     if run_async and app_obj is not None:
@@ -665,7 +717,7 @@ def dispatch_notification_event(
     return {"success": True, "deduplicated": False, "event_id": event_rec.id, "event_key": event_key}
 
 
-def retry_failed_log(log_id: int, wa_sender=None, sms_sender=None) -> tuple[dict, int]:
+def retry_failed_log(log_id: int, wa_sender=None, sms_sender=None, email_sender=None) -> tuple[dict, int]:
     """Retries a single FAILED/RETRY_SCHEDULED message log, honoring current consent/preferences."""
     log_rec = db.session.get(MessageLog, log_id)
     if not log_rec:
@@ -691,6 +743,13 @@ def retry_failed_log(log_id: int, wa_sender=None, sms_sender=None) -> tuple[dict
             template_name=log_rec.template_name or "medinear_general_update_v1",
             variables=[],
             fallback_text=log_rec.message_preview or "MediNear AI update",
+        )
+    elif log_rec.channel == "EMAIL":
+        fn = email_sender or send_email_notification
+        res = fn(
+            to_email=log_rec.recipient,
+            subject=f"MediNear AI: {log_rec.event_type}",
+            body_text=log_rec.message_preview or "MediNear AI update",
         )
     else:
         fn = sms_sender or send_transactional_sms

@@ -87,6 +87,8 @@ class User(db.Model):
     emergency_contact = db.Column(db.String(50), default='+91 98320 00000')
     pharmacy_id = db.Column(db.Integer, db.ForeignKey('pharmacies.id'), nullable=True)
     doctor_id = db.Column(db.Integer, db.ForeignKey('doctors.id'), nullable=True)
+    failed_login_attempts = db.Column(db.Integer, default=0, nullable=False)
+    locked_until = db.Column(db.DateTime, nullable=True)
     created_at = db.Column(db.DateTime, default=get_utc_now)
 
     # Relationships
@@ -591,6 +593,8 @@ class PharmacyInventory(db.Model):
 
     __table_args__ = (
         db.UniqueConstraint('pharmacy_id', 'product_id', name='uq_pharmacy_product'),
+        db.CheckConstraint('stock_quantity >= 0', name='ck_inv_stock_nonneg'),
+        db.CheckConstraint('reserved_quantity >= 0', name='ck_inv_reserved_nonneg'),
     )
 
     @property
@@ -2410,6 +2414,7 @@ class NotificationPreference(db.Model):
     user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), unique=True, nullable=False, index=True)
     whatsapp_enabled = db.Column(db.Boolean, default=True, nullable=False)
     sms_enabled = db.Column(db.Boolean, default=True, nullable=False)
+    email_enabled = db.Column(db.Boolean, default=True, nullable=False)
     in_app_enabled = db.Column(db.Boolean, default=True, nullable=False)
     sms_fallback_enabled = db.Column(db.Boolean, default=True, nullable=False)
     appointment_reminders = db.Column(db.Boolean, default=True, nullable=False)
@@ -2417,6 +2422,7 @@ class NotificationPreference(db.Model):
     order_updates = db.Column(db.Boolean, default=True, nullable=False)
     report_updates = db.Column(db.Boolean, default=True, nullable=False)
     verified_phone = db.Column(db.String(20), nullable=True)
+    verified_email = db.Column(db.String(150), nullable=True)
     consent_given = db.Column(db.Boolean, default=False, nullable=False)
     consent_source = db.Column(db.String(60), default='unset')
     consent_timestamp = db.Column(db.DateTime, nullable=True)
@@ -2431,6 +2437,7 @@ class NotificationPreference(db.Model):
             "user_id": self.user_id,
             "whatsapp_enabled": self.whatsapp_enabled,
             "sms_enabled": self.sms_enabled,
+            "email_enabled": self.email_enabled,
             "in_app_enabled": self.in_app_enabled,
             "sms_fallback_enabled": self.sms_fallback_enabled,
             "appointment_reminders": self.appointment_reminders,
@@ -2438,6 +2445,7 @@ class NotificationPreference(db.Model):
             "order_updates": self.order_updates,
             "report_updates": self.report_updates,
             "verified_phone": self.verified_phone,
+            "verified_email": self.verified_email,
             "consent_given": self.consent_given,
             "consent_source": self.consent_source,
             "consent_timestamp": self.consent_timestamp.isoformat() if self.consent_timestamp else None,
@@ -2553,31 +2561,40 @@ class NotificationTemplate(db.Model):
 # Database Schema Auto-Migration
 # -----------------------------------------------------------------------------
 def ensure_schema_migrations(database: SQLAlchemy):
-    """Safely updates SQLite tables with missing columns across versions and creates any new tables."""
+    """Safely updates SQLite & PostgreSQL tables with missing columns across versions and creates new tables."""
+    from sqlalchemy import inspect
     try:
         database.create_all()
     except Exception:
         pass
+    is_sqlite = "sqlite" in str(database.engine.url).lower()
+    bool_true = "1" if is_sqlite else "TRUE"
+    bool_false = "0" if is_sqlite else "FALSE"
+    dt_type = "DATETIME" if is_sqlite else "TIMESTAMP"
+
+    insp = inspect(database.engine)
     with database.engine.connect() as conn:
         migrations = [
             ('doctors', 'locality', "VARCHAR(100) DEFAULT 'Sevoke Road'"),
-            ('doctors', 'is_sample_data', "BOOLEAN DEFAULT 1"),
+            ('doctors', 'is_sample_data', f"BOOLEAN DEFAULT {bool_true}"),
             ('hospitals', 'locality', "VARCHAR(100) DEFAULT 'Sevoke Road'"),
-            ('hospitals', 'is_sample_data', "BOOLEAN DEFAULT 1"),
+            ('hospitals', 'is_sample_data', f"BOOLEAN DEFAULT {bool_true}"),
             ('pharmacies', 'locality', "VARCHAR(100) DEFAULT 'Sevoke Road'"),
-            ('pharmacies', 'last_updated_stock', "DATETIME"),
-            ('pharmacies', 'is_sample_data', "BOOLEAN DEFAULT 1"),
+            ('pharmacies', 'last_updated_stock', dt_type),
+            ('pharmacies', 'is_sample_data', f"BOOLEAN DEFAULT {bool_true}"),
             ('pharmacies', 'license_number', "VARCHAR(80) DEFAULT 'WB-SLG-PH-2026-001'"),
             ('pharmacies', 'opening_time', "VARCHAR(20) DEFAULT '08:00 AM'"),
             ('pharmacies', 'closing_time', "VARCHAR(20) DEFAULT '11:00 PM'"),
-            ('pharmacies', 'is_active', "BOOLEAN DEFAULT 1"),
+            ('pharmacies', 'is_active', f"BOOLEAN DEFAULT {bool_true}"),
             ('pharmacies', 'rating', "FLOAT DEFAULT 4.6"),
             ('pharmacies', 'reviews_count', "INTEGER DEFAULT 50"),
             ('users', 'pharmacy_id', "INTEGER REFERENCES pharmacies(id)"),
             ('users', 'doctor_id', "INTEGER REFERENCES doctors(id)"),
+            ('users', 'failed_login_attempts', "INTEGER DEFAULT 0"),
+            ('users', 'locked_until', dt_type),
             ('appointments', 'family_member_id', "INTEGER REFERENCES family_members(id)"),
             ('prescriptions', 'family_member_id', "INTEGER REFERENCES family_members(id)"),
-            ('orders', 'inventory_reserved', "BOOLEAN DEFAULT 1"),
+            ('orders', 'inventory_reserved', f"BOOLEAN DEFAULT {bool_true}"),
             ('orders', 'cart_signature', "VARCHAR(120)"),
             ('payments', 'razorpay_order_id', "VARCHAR(80)"),
             ('payments', 'razorpay_payment_id', "VARCHAR(80)"),
@@ -2585,15 +2602,22 @@ def ensure_schema_migrations(database: SQLAlchemy):
             ('payments', 'receipt', "VARCHAR(80)"),
             ('payments', 'failure_reason', "TEXT"),
             ('scanned_medicine_items', 'strength', "VARCHAR(60)"),
-            ('scanned_medicine_items', 'is_uncertain', "BOOLEAN DEFAULT 0"),
+            ('scanned_medicine_items', 'is_uncertain', f"BOOLEAN DEFAULT {bool_false}"),
+            ('notification_preferences', 'email_enabled', f"BOOLEAN DEFAULT {bool_true}"),
+            ('notification_preferences', 'verified_email', "VARCHAR(150)"),
         ]
+        existing_cache = {}
         for table, col, col_def in migrations:
             try:
-                res = conn.execute(database.text(f"PRAGMA table_info({table})")).fetchall()
-                existing_cols = [r[1] for r in res]
-                if col not in existing_cols:
+                if table not in existing_cache:
+                    if not insp.has_table(table):
+                        existing_cache[table] = set()
+                    else:
+                        existing_cache[table] = {c["name"] for c in insp.get_columns(table)}
+                if existing_cache[table] and col not in existing_cache[table]:
                     conn.execute(database.text(f"ALTER TABLE {table} ADD COLUMN {col} {col_def}"))
                     conn.commit()
+                    existing_cache[table].add(col)
             except Exception:
                 pass
 
@@ -2941,7 +2965,8 @@ def seed_database(database: SQLAlchemy):
                 database.session.add(Doctor(**p_doc))
         database.session.commit()
     except Exception as e:
-        logger.warning(f'Error seeding Practo Siliguri doctors: {e}')
+        import logging
+        logging.getLogger("medinear.models").warning(f'Error seeding Practo Siliguri doctors: {e}')
 
     # 3. Seed Siliguri Hospitals & Trauma Centers
     if Hospital.query.count() < 7:

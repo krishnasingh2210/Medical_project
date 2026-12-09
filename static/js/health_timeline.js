@@ -69,15 +69,15 @@ function initHealthTimeline() {
         });
 
         const data = await res.json();
-        if (data.success) {
-          alert('Health vitals recorded successfully!');
-          window.location.reload();
+        if (res.ok && data.success) {
+          if (typeof showToast === 'function') showToast('Health vitals recorded successfully!', 'success');
+          setTimeout(() => window.location.reload(), 600);
         } else {
-          alert(data.error || 'Failed to record vitals.');
+          if (typeof showToast === 'function') showToast(data.error || data.message || 'Failed to record vitals.', 'warning');
         }
       } catch (err) {
         console.error('Error logging vitals:', err);
-        alert('Failed to connect to vitals service.');
+        if (typeof showToast === 'function') showToast('Failed to connect to vitals service.', 'error');
       }
     });
   }
@@ -91,7 +91,7 @@ function initHealthTimeline() {
       });
 
       if (selectedIds.length < 1) {
-        alert('Please select at least 1 or 2 medical reports to compare.');
+        if (typeof showToast === 'function') showToast('Please select at least 1 or 2 medical reports to compare.', 'warning');
         return;
       }
 
@@ -105,8 +105,8 @@ function initHealthTimeline() {
         btnCompareReports.disabled = false;
         btnCompareReports.innerHTML = '<i class="bi bi-graph-up-arrow me-1"></i> Compare Biomarkers';
 
-        if (!data.success) {
-          alert(data.error || 'Failed to run comparative analysis.');
+        if (!res.ok || !data.success) {
+          if (typeof showToast === 'function') showToast(data.error || data.message || 'Failed to run comparative analysis.', 'warning');
           return;
         }
 
@@ -121,7 +121,7 @@ function initHealthTimeline() {
         btnCompareReports.disabled = false;
         btnCompareReports.innerHTML = '<i class="bi bi-graph-up-arrow me-1"></i> Compare Biomarkers';
         console.error('Comparative analysis error:', err);
-        alert('Error connecting to report analysis service.');
+        if (typeof showToast === 'function') showToast('Error connecting to report analysis service.', 'error');
       }
     });
   }

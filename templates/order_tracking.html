@@ -304,8 +304,9 @@
   const cancelBtn = document.getElementById('cancelOrderBtn');
   if (cancelBtn) {
     cancelBtn.addEventListener('click', async function() {
-      const reason = prompt('Please specify the reason for cancellation:');
-      if (reason) {
+      const reason = await window.medinearPrompt('Please specify the reason for cancellation:', 'Customer cancellation request', 'Cancel Order');
+      if (!reason) return;
+      try {
         const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
         const res = await fetch('/api/order/{{ order.order_number }}/cancel', {
           method: 'POST',
@@ -316,12 +317,14 @@
           body: JSON.stringify({ reason: reason })
         });
         const data = await res.json();
-        if (data.success) {
-          alert('Order has been cancelled.');
-          window.location.reload();
+        if (res.ok && data.success) {
+          showToast('Order has been cancelled.', 'info');
+          setTimeout(() => window.location.reload(), 600);
         } else {
-          alert(data.message || 'Error cancelling order.');
+          showToast(data.message || 'Error cancelling order.', 'warning');
         }
+      } catch (err) {
+        showToast('Network error cancelling order.', 'error');
       }
     });
   }

@@ -212,23 +212,25 @@
       return;
     }
 
-    fetch('/api/lab-tests/book', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-CSRFToken': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
-      },
-      body: JSON.stringify(payload)
-    })
-    .then(r => r.json())
-    .then(data => {
-      if (data.success) {
+    try {
+      const res = await fetch('/api/lab-tests/book', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+        },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
         showToast(data.message, 'success');
         setTimeout(() => window.location.href = '/dashboard', 800);
       } else {
-        showToast(data.message || 'Booking failed', 'danger');
+        showToast(data.message || 'Booking failed', 'error');
       }
-    });
+    } catch (err) {
+      showToast('Network error booking diagnostic test.', 'error');
+    }
   }
 </script>
 {% endblock %}

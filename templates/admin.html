@@ -451,8 +451,10 @@
                 <td>{{ doc.clinic_name or 'Siliguri Hospital' }}</td>
                 <td class="fw-bold">₹{{ doc.consultation_fee }}</td>
                 <td>
-                  {% if doc.verification_status %}
-                  <span class="badge bg-success-subtle text-success border">WBMC Verified</span>
+                  {% if doc.verification_status and not doc.is_sample_data %}
+                  <span class="badge bg-success-subtle text-success border">Verified</span>
+                  {% elif doc.is_sample_data %}
+                  <span class="badge bg-light text-secondary border">Demo Listing</span>
                   {% else %}
                   <span class="badge bg-warning-subtle text-dark border">Pending Review</span>
                   {% endif %}
@@ -827,7 +829,7 @@ async function submitNewProduct() {
   const is_rx = document.getElementById('newProdRx').checked;
 
   if (!name || !generic_name) {
-    alert('Product name and generic name are required.');
+    showToast('Product name and generic name are required.', 'warning');
     return;
   }
 
@@ -844,22 +846,22 @@ async function submitNewProduct() {
       })
     });
     const data = await res.json();
-    if (data.success) {
-      alert('Product created successfully.');
-      window.location.reload();
+    if (res.ok && data.success) {
+      showToast('Product created successfully.', 'success');
+      setTimeout(() => window.location.reload(), 600);
     } else {
-      alert(data.message || 'Error creating product.');
+      showToast(data.message || 'Error creating product.', 'error');
     }
   } catch (err) {
     console.error(err);
-    alert('Network error.');
+    showToast('Network error.', 'error');
   }
 }
 
 async function editProduct(id, currentName, currentPrice, currentStock) {
-  const newPrice = prompt(`Update Price for "${currentName}" (₹):`, currentPrice);
+  const newPrice = await window.medinearPrompt(`Update Price for "${currentName}" (₹):`, currentPrice, 'Update Product Price');
   if (newPrice === null) return;
-  const newStock = prompt(`Update Stock Units for "${currentName}":`, currentStock);
+  const newStock = await window.medinearPrompt(`Update Stock Units for "${currentName}":`, currentStock, 'Update Product Stock');
   if (newStock === null) return;
 
   try {
@@ -872,37 +874,45 @@ async function editProduct(id, currentName, currentPrice, currentStock) {
       })
     });
     const data = await res.json();
-    if (data.success) {
-      window.location.reload();
+    if (res.ok && data.success) {
+      showToast('Product updated successfully.', 'success');
+      setTimeout(() => window.location.reload(), 500);
     } else {
-      alert(data.message || 'Error updating product.');
+      showToast(data.message || 'Error updating product.', 'error');
     }
   } catch (err) {
     console.error(err);
+    showToast('Network error updating product.', 'error');
   }
 }
 
 async function deleteProduct(id) {
-  if (confirm(`Are you sure you want to delete Product #${id}?`)) {
-    try {
-      const res = await fetch(`/api/admin/products/${id}/delete`, {
-        method: 'POST',
-        headers: getAdminCsrfHeaders(false)
-      });
-      const data = await res.json();
-      if (data.success) {
-        window.location.reload();
-      } else {
-        alert(data.message || 'Error deleting product.');
-      }
-    } catch (err) {
-      console.error(err);
+  const ok = await window.medinearConfirm(`Are you sure you want to delete Product #${id}?`, 'Delete Product', 'Delete', 'btn-danger');
+  if (!ok) return;
+  try {
+    const res = await fetch(`/api/admin/products/${id}/delete`, {
+      method: 'POST',
+      headers: getAdminCsrfHeaders(false)
+    });
+    const data = await res.json();
+    if (res.ok && data.success) {
+      showToast('Product removed.', 'info');
+      setTimeout(() => window.location.reload(), 500);
+    } else {
+      showToast(data.message || 'Error deleting product.', 'error');
     }
+  } catch (err) {
+    console.error(err);
+    showToast('Network error deleting product.', 'error');
   }
 }
 
 async function reviewPrescription(rxId, status) {
-  const notes = prompt(`Pharmacist Review Notes for ${status}:`, status === 'APPROVED' ? 'Verified with registered MBBS prescriber' : 'Illegible prescription details');
+  const notes = await window.medinearPrompt(
+    `Pharmacist Review Notes for ${status}:`,
+    status === 'APPROVED' ? 'Verified with registered MBBS prescriber' : 'Illegible prescription details',
+    'Prescription Verification'
+  );
   if (notes === null) return;
 
   try {
@@ -912,19 +922,20 @@ async function reviewPrescription(rxId, status) {
       body: JSON.stringify({ status, notes })
     });
     const data = await res.json();
-    if (data.success) {
-      alert(`Prescription #${rxId} marked as ${status}.`);
-      window.location.reload();
+    if (res.ok && data.success) {
+      showToast(`Prescription #${rxId} marked as ${status}.`, 'success');
+      setTimeout(() => window.location.reload(), 600);
     } else {
-      alert(data.message || 'Error reviewing prescription.');
+      showToast(data.message || 'Error reviewing prescription.', 'error');
     }
   } catch (err) {
     console.error(err);
+    showToast('Network error submitting review.', 'error');
   }
 }
 
 async function resolveComplaint(ticketNumber) {
-  const notes = prompt('Enter resolution summary for customer:', 'Resolved by MediNear Support team');
+  const notes = await window.medinearPrompt('Enter resolution summary for customer:', 'Resolved by MediNear Support team', 'Resolve Grievance');
   if (!notes) return;
 
   try {
@@ -934,40 +945,42 @@ async function resolveComplaint(ticketNumber) {
       body: JSON.stringify({ resolution_notes: notes })
     });
     const data = await res.json();
-    if (data.success) {
-      alert(`Ticket ${ticketNumber} resolved.`);
-      window.location.reload();
+    if (res.ok && data.success) {
+      showToast(`Ticket ${ticketNumber} resolved.`, 'success');
+      setTimeout(() => window.location.reload(), 600);
     } else {
-      alert(data.message || 'Error resolving ticket.');
+      showToast(data.message || 'Error resolving ticket.', 'error');
     }
   } catch (err) {
     console.error(err);
+    showToast('Network error resolving complaint.', 'error');
   }
 }
 
 async function changeUserRole(userId, newRole) {
-  if (confirm(`Change user #${userId} role to "${newRole}"?`)) {
-    try {
-      const res = await fetch(`/api/admin/users/${userId}/role`, {
-        method: 'POST',
-        headers: getAdminCsrfHeaders(true),
-        body: JSON.stringify({ role: newRole })
-      });
-      const data = await res.json();
-      if (data.success) {
-        alert(`User role updated to ${newRole}.`);
-        window.location.reload();
-      } else {
-        alert(data.message || 'Error updating user role.');
-      }
-    } catch (err) {
-      console.error(err);
+  const ok = await window.medinearConfirm(`Change user #${userId} role to "${newRole}"?`, 'Update User Role', 'Update Role');
+  if (!ok) return;
+  try {
+    const res = await fetch(`/api/admin/users/${userId}/role`, {
+      method: 'POST',
+      headers: getAdminCsrfHeaders(true),
+      body: JSON.stringify({ role: newRole })
+    });
+    const data = await res.json();
+    if (res.ok && data.success) {
+      showToast(`User role updated to ${newRole}.`, 'success');
+      setTimeout(() => window.location.reload(), 600);
+    } else {
+      showToast(data.message || 'Error updating user role.', 'error');
     }
+  } catch (err) {
+    console.error(err);
+    showToast('Network error updating user role.', 'error');
   }
 }
 
 async function refundPayment(paymentId) {
-  const reason = prompt('Reason for processing refund:', 'Customer return / order cancelled');
+  const reason = await window.medinearPrompt('Reason for processing refund:', 'Customer return / order cancelled', 'Process Refund');
   if (!reason) return;
 
   try {
@@ -977,14 +990,15 @@ async function refundPayment(paymentId) {
       body: JSON.stringify({ reason })
     });
     const data = await res.json();
-    if (data.success) {
-      alert('Payment refund recorded successfully.');
-      window.location.reload();
+    if (res.ok && data.success) {
+      showToast('Payment refund recorded successfully.', 'success');
+      setTimeout(() => window.location.reload(), 600);
     } else {
-      alert(data.message || 'Error processing refund.');
+      showToast(data.message || 'Error processing refund.', 'error');
     }
   } catch (err) {
     console.error(err);
+    showToast('Network error processing refund.', 'error');
   }
 }
 
@@ -995,11 +1009,11 @@ async function retryMessageLog(logId) {
       headers: getAdminCsrfHeaders(true),
     });
     const data = await res.json();
-    alert(data.message || (data.success ? 'Retry succeeded.' : 'Retry failed.'));
-    window.location.href = '/admin?tab=comms';
+    showToast(data.message || (res.ok && data.success ? 'Retry succeeded.' : 'Retry failed.'), (res.ok && data.success) ? 'success' : 'warning');
+    setTimeout(() => { window.location.href = '/admin?tab=comms'; }, 600);
   } catch (err) {
     console.error(err);
-    alert('Network error retrying message.');
+    showToast('Network error retrying message.', 'error');
   }
 }
 
@@ -1017,10 +1031,10 @@ async function saveNotificationTemplate(tplId) {
       body: JSON.stringify(payload),
     });
     const data = await res.json();
-    alert(data.message || (data.success ? 'Template updated.' : 'Error saving template.'));
+    showToast(data.message || (res.ok && data.success ? 'Template updated.' : 'Error saving template.'), (res.ok && data.success) ? 'success' : 'error');
   } catch (err) {
     console.error(err);
-    alert('Network error updating template.');
+    showToast('Network error updating template.', 'error');
   }
 }
 </script>

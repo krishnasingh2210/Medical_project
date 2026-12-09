@@ -615,7 +615,7 @@ function initAiAssistant() {
           body: fd
         });
         if (res.status === 401 || res.redirected) {
-          appendAiBubble({
+          appendAssistantBubble({
             reply_text: 'Please sign in to upload and securely save medical reports to your Health Hub.',
             recommended_specialty: 'General Physician',
             disclaimer: 'Authentication protects private medical records.'
@@ -626,21 +626,21 @@ function initAiAssistant() {
         if (data.success && data.report) {
           const rep = data.report;
           const markerSummary = (rep.results || []).slice(0, 6).map(r => `${r.test_name}: ${r.value_text} ${r.unit || ''} (${r.status})`).join(' | ');
-          appendAiBubble({
-            reply_text: `<strong>Report Analyzed (${rep.total_tests_count} markers):</strong> ${escapeHtml(rep.ai_summary || '')}${markerSummary ? `<br><small class="text-muted">${escapeHtml(markerSummary)}</small>` : ''}`,
+          appendAssistantBubble({
+            reply_text: `Report Analyzed (${rep.total_tests_count} markers): ${rep.ai_summary || ''}${markerSummary ? ' | ' + markerSummary : ''}`,
             recommended_specialty: 'General Physician',
             specialty_reason: 'Consult a doctor to review any flagged lab parameters',
             disclaimer: 'Automated OCR/PDF biomarker extraction. Verify values with your laboratory printout and physician.'
           });
           quickReportForm.reset();
         } else {
-          appendAiBubble({
-            reply_text: escapeHtml(data.message || 'Could not analyze that report file.'),
+          appendAssistantBubble({
+            reply_text: data.message || 'Could not analyze that report file.',
             disclaimer: 'Try uploading a clear PDF, PNG, or JPG report under 10MB.'
           });
         }
       } catch (err) {
-        appendAiBubble({
+        appendAssistantBubble({
           reply_text: 'Network error analyzing report. Please try again from My Health Hub.',
           disclaimer: 'Informational guidance only.'
         });

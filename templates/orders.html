@@ -92,27 +92,36 @@
 
 {% block scripts %}
 <script>
-  function cancelOrder(orderNumber) {
-    if (!confirm('Are you sure you want to cancel this order? Reserved items will be released back to pharmacy inventory.')) return;
-    const reason = prompt('Please specify cancellation reason:') || 'Customer cancellation request';
+  async function cancelOrder(orderNumber) {
+    const ok = await window.medinearConfirm(
+      'Are you sure you want to cancel this order? Reserved items will be released back to pharmacy inventory.',
+      'Cancel Medicine Order',
+      'Continue Cancellation',
+      'btn-danger'
+    );
+    if (!ok) return;
+    const reason = await window.medinearPrompt('Please specify cancellation reason:', 'Customer cancellation request', 'Cancellation Reason');
+    if (reason === null) return;
 
-    fetch(`/api/order/${orderNumber}/cancel`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-CSRFToken': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
-      },
-      body: JSON.stringify({ reason: reason })
-    })
-    .then(r => r.json())
-    .then(data => {
-      if (data.success) {
+    try {
+      const res = await fetch(`/api/order/${orderNumber}/cancel`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+        },
+        body: JSON.stringify({ reason: reason || 'Customer cancellation request' })
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
         showToast(data.message, 'success');
         setTimeout(() => location.reload(), 600);
       } else {
-        showToast(data.message || 'Cancellation failed', 'danger');
+        showToast(data.message || 'Cancellation failed', 'error');
       }
-    });
+    } catch (err) {
+      showToast('Network error cancelling order.', 'error');
+    }
   }
 </script>
 {% endblock %}

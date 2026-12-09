@@ -40,7 +40,7 @@
               <label for="loginPassword" class="form-label fw-semibold text-dark mb-0" style="font-size: 0.88rem;">
                 Password
               </label>
-              <a href="#" class="text-muted" style="font-size: 0.78rem;" onclick="showToast('Password reset link will be sent to your registered email via Flask backend.', 'info');">Forgot Password?</a>
+              <a href="{{ url_for('forgot_password') }}" class="text-primary fw-medium" style="font-size: 0.78rem;">Forgot Password?</a>
             </div>
             <div class="position-relative">
               <div class="search-input-group">

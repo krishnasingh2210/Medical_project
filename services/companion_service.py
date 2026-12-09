@@ -157,10 +157,10 @@ def check_emergency_triggers(text: str) -> bool:
 # -----------------------------------------------------------------------------
 # 3. LLM Gateway & Clinical Response Engine
 # -----------------------------------------------------------------------------
-def query_llm_api(prompt: str, system_instruction: str) -> str:
+def query_llm_api(prompt: str, system_instruction: str, return_meta: bool = False):
     """
     Queries an LLM API (Google Gemini or OpenAI) if an API key is configured.
-    Returns None if no key is present or on any network failure.
+    Returns None (or (None, 'local_clinical_fallback')) if unconfigured or on failure.
     """
     gemini_key = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
     if gemini_key:
@@ -181,12 +181,12 @@ def query_llm_api(prompt: str, system_instruction: str) -> str:
                         contents=full_prompt
                     )
                     if response and response.text:
-                        return response.text.strip()
+                        text = response.text.strip()
+                        return (text, "gemini_ai") if return_meta else text
                 except Exception as model_err:
                     logger.warning("Gemini model '%s' failed: %s", model_name, model_err)
         except Exception as e:
             logger.warning("Gemini SDK unavailable, trying REST fallback: %s", e)
-            # Zero-dependency REST fallback if google-genai SDK fails
             import urllib.request
             import urllib.parse
             for model_name in candidate_models:
@@ -206,7 +206,8 @@ def query_llm_api(prompt: str, system_instruction: str) -> str:
                             .get("text", "")
                         )
                         if text_out:
-                            return text_out.strip()
+                            text = text_out.strip()
+                            return (text, "gemini_ai") if return_meta else text
                 except Exception as rest_err:
                     logger.warning("Gemini REST fallback '%s' failed: %s", model_name, rest_err)
 
@@ -232,11 +233,12 @@ def query_llm_api(prompt: str, system_instruction: str) -> str:
             )
             with urllib.request.urlopen(req, timeout=10) as resp:
                 data = json.loads(resp.read().decode("utf-8"))
-                return data["choices"][0]["message"]["content"].strip()
+                text = data["choices"][0]["message"]["content"].strip()
+                return (text, "openai_ai") if return_meta else text
         except Exception as e:
             logger.warning("OpenAI API call failed, falling back to local engine: %s", e)
 
-    return None
+    return (None, "local_clinical_fallback") if return_meta else None
 
 def synthesize_clinical_response(
     query: str,
@@ -394,6 +396,8 @@ def process_companion_chat(
             "recommended_specialty": "Emergency Critical Care",
             "doctors": [d.to_dict() if hasattr(d, "to_dict") else d for d in emergency_doc],
             "is_emergency": True,
+            "response_source": "deterministic_emergency_guard",
+            "is_fallback": True,
             "patient_context": {},
             "disclaimer": DISCLAIMERS.get(lang, DISCLAIMERS["en"])
         }
@@ -441,8 +445,11 @@ def process_companion_chat(
         f"6. Include recommendation to consult the matched specialist."
     )
 
-    llm_output = query_llm_api(clean_msg, system_instruction)
+    llm_output, response_source = query_llm_api(clean_msg, system_instruction, return_meta=True)
+    is_fallback = False
     if not llm_output:
+        response_source = "local_clinical_fallback"
+        is_fallback = True
         llm_output = synthesize_clinical_response(
             query=clean_msg,
             context=context,
@@ -474,7 +481,9 @@ def process_companion_chat(
             context_metadata_json=json.dumps({
                 "recommended_specialty": specialty_info.get("display_name", spec_key),
                 "doctors_count": len(recommended_doctors),
-                "is_emergency": False
+                "is_emergency": False,
+                "response_source": response_source,
+                "is_fallback": is_fallback,
             })
         )
         db.session.add_all([user_entry, ai_entry])
@@ -488,6 +497,8 @@ def process_companion_chat(
         "recommended_specialty": specialty_info.get("display_name", spec_key),
         "doctors": [d.to_dict() if hasattr(d, "to_dict") else d for d in recommended_doctors],
         "is_emergency": False,
+        "response_source": response_source,
+        "is_fallback": is_fallback,
         "patient_context": {
             "name": context.get("target_name"),
             "allergies": context.get("allergies"),

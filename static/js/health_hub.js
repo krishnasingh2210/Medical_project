@@ -337,12 +337,22 @@ function initHealthHub() {
     const wrapper = document.createElement('div');
     wrapper.className = 'chat-bubble ai';
 
-    // Emergency alert pill if triggered
+    // Emergency alert or AI engine provenance pill
     let emergencyAlertHtml = '';
     if (data.is_emergency) {
       emergencyAlertHtml = `
         <div class="alert alert-danger py-2 px-3 mb-2 rounded-3 border-danger fw-bold" style="font-size: 0.85rem;">
           <i class="bi bi-exclamation-octagon-fill text-danger me-1"></i> Acute Emergency Triage Triggered
+        </div>
+      `;
+    } else if (data.response_source) {
+      const sourceLabel = data.is_fallback ? 'Clinical Rule-Based Fallback' : 'AI-Enhanced Guidance';
+      const badgeCls = data.is_fallback ? 'bg-light text-secondary border' : 'bg-primary-subtle text-primary border border-primary-subtle';
+      emergencyAlertHtml = `
+        <div class="mb-2">
+          <span class="badge ${badgeCls}" style="font-size: 0.7rem;">
+            <i class="bi ${data.is_fallback ? 'bi-shield-check' : 'bi-stars'} me-1"></i>${sourceLabel}
+          </span>
         </div>
       `;
     }
@@ -669,7 +679,10 @@ function initHealthHub() {
       const deleteBtn = document.getElementById('btnDeleteReport');
       if (deleteBtn) {
         deleteBtn.addEventListener('click', async () => {
-          if (!confirm('Delete this medical report permanently?')) return;
+          const ok = window.medinearConfirm
+            ? await window.medinearConfirm('Delete this medical report permanently?', 'Delete Medical Report', 'Delete', 'btn-danger')
+            : true;
+          if (!ok) return;
           deleteBtn.disabled = true;
           try {
             const r = await fetch(`/api/reports/${rep.id}`, {
@@ -823,9 +836,15 @@ function initHealthHub() {
       const memberName = btn.getAttribute('data-member-name') || 'this member';
       if (!memberId) return;
 
-      if (!confirm(`Are you sure you want to remove ${memberName} from your family healthcare group? All associated records will be detached.`)) {
-        return;
-      }
+      const ok = window.medinearConfirm
+        ? await window.medinearConfirm(
+            `Are you sure you want to remove ${memberName} from your family healthcare group? All associated records will be detached.`,
+            'Remove Family Member',
+            'Remove',
+            'btn-danger'
+          )
+        : true;
+      if (!ok) return;
 
       try {
         const res = await fetch(`/api/family/members/${memberId}/delete`, {

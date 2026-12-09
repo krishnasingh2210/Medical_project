@@ -8,9 +8,21 @@ services:
     envVars:
       - key: PYTHON_VERSION
         value: 3.12.0
+      - key: FLASK_ENV
+        value: production
       - key: FLASK_DEBUG
         value: "0"
+      - key: AUTO_SEED_DEMO
+        value: "false"
+      - key: DEMO_MODE
+        value: "false"
       - key: SECRET_KEY
         generateValue: true
       - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite
+      - key: DATABASE_URL
+        sync: false
+      - key: APP_BASE_URL
         sync: false

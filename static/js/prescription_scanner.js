@@ -62,12 +62,12 @@ function initPrescriptionScanner() {
   function handleFileSelection(file) {
     const validTypes = ['image/jpeg', 'image/png', 'image/jpg', 'image/webp', 'application/pdf'];
     if (!validTypes.includes(file.type) && !file.name.toLowerCase().endsWith('.pdf')) {
-      alert('Please upload a valid image (PNG/JPG) or PDF prescription file.');
+      if (typeof showToast === 'function') showToast('Please upload a valid image (PNG/JPG) or PDF prescription file.', 'warning');
       return;
     }
 
     if (file.size > 10 * 1024 * 1024) {
-      alert('Prescription file size exceeds 10MB limit.');
+      if (typeof showToast === 'function') showToast('Prescription file size exceeds 10MB limit.', 'warning');
       return;
     }
 
@@ -115,8 +115,8 @@ function initPrescriptionScanner() {
         if (scanProgress) scanProgress.classList.add('d-none');
         btnScan.disabled = false;
 
-        if (!data.success) {
-          alert(data.message || data.error || 'Failed to scan prescription.');
+        if (!res.ok || !data.success) {
+          if (typeof showToast === 'function') showToast(data.message || data.error || 'Failed to scan prescription.', 'warning');
           return;
         }
 
@@ -140,7 +140,7 @@ function initPrescriptionScanner() {
         if (scanProgress) scanProgress.classList.add('d-none');
         btnScan.disabled = false;
         console.error('OCR scanning error:', err);
-        alert('An error occurred during OCR analysis. Please try again.');
+        if (typeof showToast === 'function') showToast('An error occurred during OCR analysis. Please try again.', 'error');
       }
     });
   }
@@ -318,7 +318,7 @@ function initPrescriptionScanner() {
       });
 
       if (items.length === 0) {
-        alert('Please check and confirm at least one valid medicine before syncing to reminders.');
+        if (typeof showToast === 'function') showToast('Please check and confirm at least one valid medicine before syncing to reminders.', 'warning');
         return;
       }
 
@@ -339,18 +339,18 @@ function initPrescriptionScanner() {
         btnSyncReminders.disabled = false;
         btnSyncReminders.innerHTML = '<i class="bi bi-check2-all me-1"></i> Reminders Activated!';
 
-        if (data.success) {
-          alert(`Successfully synced ${data.synced_count} medicine(s) to your Smart Medicine Tracker!`);
-          window.location.href = '/health-hub?tab=reminders';
+        if (res.ok && data.success) {
+          if (typeof showToast === 'function') showToast(`Successfully synced ${data.synced_count} medicine(s) to your Smart Medicine Tracker!`, 'success');
+          setTimeout(() => { window.location.href = '/health-hub?tab=reminders'; }, 700);
         } else {
-          alert(data.error || 'Failed to sync reminders.');
+          if (typeof showToast === 'function') showToast(data.message || data.error || 'Failed to sync reminders.', 'warning');
         }
 
       } catch (err) {
         btnSyncReminders.disabled = false;
         btnSyncReminders.innerHTML = '<i class="bi bi-alarm me-1"></i> Sync to Medicine Reminders';
         console.error('Error syncing reminders:', err);
-        alert('Failed to connect to reminder service.');
+        if (typeof showToast === 'function') showToast('Failed to connect to reminder service.', 'error');
       }
     });
   }
