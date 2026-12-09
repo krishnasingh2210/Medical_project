@@ -990,8 +990,10 @@
                 heroStatusMsg.innerHTML = `<strong>Location Unavailable:</strong> GPS signal not found. You can manually choose your locality in Siliguri.`;
               } else if (err.code === 3) { // TIMEOUT
                 heroStatusMsg.innerHTML = `<strong>Request Timed Out:</strong> Geolocation took too long. Please select your Siliguri locality manually.`;
+              } else if (err.secureOriginRequired) {
+                heroStatusMsg.textContent = 'Location detection needs HTTPS. Open this site over HTTPS or choose your Siliguri locality manually.';
               } else {
-                heroStatusMsg.innerHTML = `Browser location could not be determined. Siliguri remains your active search center.`;
+                heroStatusMsg.textContent = 'Browser location could not be determined. Siliguri remains your active search center.';
               }
             }
           }

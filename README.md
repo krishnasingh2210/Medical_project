@@ -172,6 +172,18 @@ python app.py
 ```
 Open [http://127.0.0.1:5000](http://127.0.0.1:5000) in your browser. The application initializes SQLite in `instance/medinear.db` and automatically seeds demonstration data on first startup.
 
+### Prescription OCR and location prerequisites
+
+Prescription OCR requires both the Python `pytesseract` package (included in `requirements.txt`) **and the Tesseract OCR program**. Installing Python packages alone does not install Tesseract.
+
+- **Ubuntu/Debian:** `sudo apt install tesseract-ocr`
+- **macOS:** `brew install tesseract`
+- **Windows:** install the Tesseract OCR application and add its install folder to `PATH`.
+
+If Tesseract is installed outside `PATH`, set `TESSERACT_CMD` to its executable path before starting MediNear (for example, `C:\\Program Files\\Tesseract-OCR\\tesseract.exe` on Windows). Restart the app after installation. The scanner will report when the engine is unavailable; handwritten text still needs human review.
+
+Browser GPS works on `localhost` and on secure HTTPS origins. When opening the app from another device using a LAN IP over plain HTTP, browser geolocation may be blocked; use manual locality selection or serve the demo over HTTPS.
+
 ### Pre-Seeded Demonstration Accounts:
 - **Admin**: `admin@medinear.ai` / `AdminSecret#2026`
 - **Customer Patient**: `patient@example.com` / `password123`

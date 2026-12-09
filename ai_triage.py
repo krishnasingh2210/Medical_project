@@ -804,6 +804,31 @@ def process_unified_healthcare_query(user_msg: str, lang: str = "en", user_id: i
 
     # 6. DOCTOR APPOINTMENT & GENERAL SYMPTOM TRIAGE
     triage = analyze_symptoms(clean_msg, lang=lang)
+    if triage.get("is_ambiguous"):
+        clarification = (
+            "আপনি কী স্বাস্থ্যসেবা খুঁজছেন বা কী উপসর্গ হচ্ছে একটু বলবেন?"
+            if lang == "bn" else
+            "आप किस स्वास्थ्य सेवा की तलाश में हैं या आपको कौन से लक्षण हैं? थोड़ा बताइए।"
+            if lang == "hi" else
+            "Hi! I can help you find a healthcare service or suggest a medical specialty. Tell me your symptoms, or ask for a doctor or service such as a dentist, lab test, or pharmacy."
+        )
+        return {
+            "intent": INTENT_GENERAL_TRIAGE,
+            "is_emergency": False,
+            "reply_text": clarification,
+            "response": clarification,
+            "recommended_specialty": None,
+            "specialty_reason": None,
+            "confidence_score": triage.get("confidence_score", 0),
+            "doctor": None,
+            "doctors": [],
+            "recommended_doctors": [],
+            "medicines": [],
+            "lab_tests": [],
+            "locality": detected_locality,
+            "disclaimer": "MediNear AI provides healthcare navigation only. It does not diagnose or prescribe."
+        }
+
     matched_specialty = triage["matched_specialty"]
     matched_keyword = triage["matched_db_keyword"]
 

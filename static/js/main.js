@@ -95,9 +95,12 @@ window.MediNearLocation = {
 
   detect: function(onSuccess, onError) {
     if (!navigator.geolocation) {
-      const msg = 'Geolocation is not supported by your browser. Please select your Siliguri locality manually.';
+      const secureOriginRequired = window.isSecureContext === false;
+      const msg = secureOriginRequired
+        ? 'Browser location requires a secure connection (HTTPS). Open MediNear over HTTPS or choose your Siliguri locality manually.'
+        : 'Geolocation is not supported by your browser. Please select your Siliguri locality manually.';
       showToast(msg, 'warning', 6000);
-      if (onError) onError({ code: 0, message: msg });
+      if (onError) onError({ code: 0, message: msg, secureOriginRequired });
       return;
     }
 
@@ -429,6 +432,8 @@ function initLocationSystem() {
 
   // 1. Detect My Location Buttons
   document.querySelectorAll('.btn-detect-location, .btn-locate-me').forEach(btn => {
+    // The homepage hero button has its own handler so it can update its inline status.
+    if (btn.id === 'heroDetectLocationBtn') return;
     btn.addEventListener('click', (e) => {
       e.preventDefault();
       window.MediNearLocation.detect();

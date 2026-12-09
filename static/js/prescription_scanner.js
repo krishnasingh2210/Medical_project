@@ -298,13 +298,14 @@ function initPrescriptionScanner() {
         const name = (card.querySelector('.med-name-input').value || '').trim();
         const itemConfirmed = card.querySelector('.item-confirm-check')?.checked;
         if (!name || !itemConfirmed) return;
-        const durVal = parseInt(card.querySelector('.med-dur-input')?.value || '5', 10) || 5;
+        const rawDuration = (card.querySelector('.med-dur-input')?.value || '').trim();
+        const parsedDuration = parseInt(rawDuration, 10);
         items.push({
           medicine_name: name,
           strength: (card.querySelector('.med-strength-input')?.value || '').trim(),
-          dosage: (card.querySelector('.med-dosage-input')?.value || '').trim() || '1 tablet',
-          frequency: (card.querySelector('.med-freq-input')?.value || '').trim() || 'Daily',
-          duration_days: durVal,
+          dosage: (card.querySelector('.med-dosage-input')?.value || '').trim(),
+          frequency: (card.querySelector('.med-freq-input')?.value || '').trim(),
+          duration_days: Number.isFinite(parsedDuration) ? parsedDuration : null,
           timing: (card.querySelector('.med-timing-input')?.value || '').trim(),
           morning: card.querySelector('.slot-morning').checked,
           afternoon: card.querySelector('.slot-afternoon').checked,

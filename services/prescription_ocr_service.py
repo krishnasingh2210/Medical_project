@@ -26,10 +26,14 @@ except ImportError:
 
 try:
     import pytesseract
-    from PIL import Image
+    from PIL import Image, ImageOps
+    configured_tesseract = os.environ.get("TESSERACT_CMD", "").strip()
+    if configured_tesseract:
+        pytesseract.pytesseract.tesseract_cmd = configured_tesseract
 except ImportError:
     pytesseract = None
     Image = None
+    ImageOps = None
 
 ALLOWED_PRESCRIPTION_EXTS = {"pdf", "png", "jpg", "jpeg", "webp"}
 ALLOWED_MIME_PREFIXES = {
@@ -145,11 +149,22 @@ def extract_text_from_file(file_path: str, ext: str) -> tuple[str, str]:
     elif ext_clean in ["png", "jpg", "jpeg", "webp"]:
         if pytesseract and Image:
             try:
-                img = Image.open(file_path)
-                extracted_text = pytesseract.image_to_string(img)
+                with Image.open(file_path) as source_img:
+                    img = _preprocess_prescription_image(source_img)
+                    # Handwritten notes often fare better with sparse-text mode;
+                    # choose the pass that yields more readable text.
+                    candidates = [
+                        pytesseract.image_to_string(img, config="--psm 6") or "",
+                        pytesseract.image_to_string(img, config="--psm 11") or ""
+                    ]
+                    extracted_text = max(candidates, key=lambda value: len(value.strip()))
                 engine_used = "TesseractOCR"
             except Exception as e:
+                if "tesseract" in str(e).lower() and ("not found" in str(e).lower() or "not installed" in str(e).lower()):
+                    engine_used = "TesseractUnavailable"
                 logger.warning("Tesseract image OCR failed: %s", e)
+        else:
+            engine_used = "TesseractUnavailable"
 
     # Heuristic fallback if text file or OCR returns sparse text
     if not extracted_text:
@@ -163,6 +178,19 @@ def extract_text_from_file(file_path: str, ext: str) -> tuple[str, str]:
             pass
 
     return extracted_text.strip(), engine_used
+
+
+def _preprocess_prescription_image(img):
+    """Normalize phone photos and enlarge handwriting before local OCR."""
+    if not ImageOps:
+        return img
+    img = ImageOps.exif_transpose(img).convert("L")
+    width, height = img.size
+    if 0 < width < 1800:
+        scale = min(3.0, 2400.0 / width)
+        img = img.resize((int(width * scale), int(height * scale)), Image.Resampling.LANCZOS)
+    img = ImageOps.autocontrast(img, cutoff=1)
+    return ImageOps.expand(img, border=24, fill=255)
 
 # -----------------------------------------------------------------------------
 # 2. Clinical Regex Parser for Prescriptions
@@ -204,40 +232,66 @@ def parse_prescription_text(raw_text: str) -> dict:
 
     medicines = []
     seen_names = set()
+    # OCR commonly turns handwriting into arbitrary words. Only accept a known
+    # medicine when it appears as a whole term on one line; never search across
+    # the entire OCR blob and attach unrelated dosage text from another line.
+    for line in lines:
+        for med in COMMON_MEDICINES:
+            if re.search(rf"(?<!\w){re.escape(med)}(?!\w)", line, re.IGNORECASE):
+                key = med.casefold()
+                if key not in seen_names:
+                    medicines.append(parse_medicine_snippet(med, line))
+                    seen_names.add(key)
 
-    # Step A: Match Known Pharmaceutical Drugs
-    for med in COMMON_MEDICINES:
-        pattern = rf"\b{re.escape(med)}\b"
-        match = re.search(pattern, raw_text, re.IGNORECASE)
-        if match:
-            # Look at the matched line or window around it
-            span_start = max(0, match.start() - 20)
-            span_end = min(len(raw_text), match.end() + 100)
-            snippet = raw_text[span_start:span_end]
+    # Recognize common treatment terms that are often written in advice sections
+    # rather than in the tablet/dose format used by routine prescription parsers.
+    normalized_text = re.sub(r"\s+", " ", raw_text.casefold())
+    if re.search(r"\b(?:5\s*%\s*)?dextrose\b", normalized_text) and not any("dextrose" in name for name in seen_names):
+        item = parse_medicine_snippet("Dextrose 5% IV infusion", raw_text)
+        item.update({
+            "instructions": "Possible IV infusion noted. Clinician-administered; verify with the prescriber. Do not use as a home dose reminder.",
+            "is_confirmed": False,
+            "is_uncertain": True,
+            "confidence": 0.45
+        })
+        medicines.append(item)
+        seen_names.add("dextrose")
 
-            item = parse_medicine_snippet(med, snippet)
-            if item["medicine_name"].lower() not in seen_names:
-                medicines.append(item)
-                seen_names.add(item["medicine_name"].lower())
+    if re.search(r"\b(?:ors|oral\s+rehydration\s+salts?)\b", normalized_text) and "ors" not in seen_names:
+        sachet_match = re.search(r"\b(\d+)\s+sachets?\b", normalized_text)
+        item = parse_medicine_snippet("ORS (Oral Rehydration Salts)", raw_text)
+        item.update({
+            "dosage": f"{sachet_match.group(1)} sachets" if sachet_match else "",
+            "instructions": "Possible ORS advice noted. Verify the amount and schedule with the prescriber.",
+            "is_confirmed": False,
+            "is_uncertain": True,
+            "confidence": 0.45
+        })
+        medicines.append(item)
+        seen_names.add("ors")
 
-    # Step B: Match Line-by-Line Patterns (e.g. "Tab Pan-40 1 tab OD x 5 days")
-    line_rx_pattern = re.compile(
-        r"(?:(?:Tab|Cap|Syr|Inj|Oint|Drops?)\.?\s+)?([A-Za-z0-9\-\+]{3,30})\s*(?:(\d+(?:\.\d+)?\s*(?:mg|g|mcg|ml))\b)?",
+    # Unknown medicine names are accepted only from a strongly structured line:
+    # explicit dosage form, candidate name, and a dosing/frequency marker.
+    structured_line = re.compile(
+        r"^\s*(?:tab(?:let)?|cap(?:sule)?|syp|syrup|inj|ointment|drops?)\.?\s+"
+        r"([A-Za-z][A-Za-z0-9+\-]{2,29})\b(?=.*(?:\b\d+(?:-\d+){1,2}\b|"
+        r"\b(?:od|bd|tds|tid|qds|sos)\b|\b\d+\s*(?:mg|g|mcg|ml)\b)).*$",
         re.IGNORECASE
     )
-
+    ignored_names = {"doctor", "clinic", "hospital", "patient", "signature", "date", "advice", "diagnosis", "report"}
     for line in lines:
-        if any(keyword in line.lower() for keyword in ["tab", "cap", "syp", "inj", "capsule", "tablet", "1-0-1", "1-1-1", "od", "bd", "tds"]):
-            m = line_rx_pattern.search(line)
-            if m:
-                cand_name = m.group(1).strip()
-                # Ignore non-drug words
-                if cand_name.lower() in ["doctor", "clinic", "hospital", "patient", "signature", "date", "advice", "diagnosis", "report"]:
-                    continue
-                if cand_name.lower() not in seen_names and len(cand_name) >= 3:
-                    item = parse_medicine_snippet(cand_name, line)
-                    medicines.append(item)
-                    seen_names.add(cand_name.lower())
+        match = structured_line.match(line)
+        if not match:
+            continue
+        candidate = match.group(1).strip()
+        if candidate.casefold() in ignored_names or candidate.casefold() in seen_names:
+            continue
+        medicines.append(parse_medicine_snippet(candidate, line))
+        seen_names.add(candidate.casefold())
+
+    # A handwritten page can contain many OCR artifacts; cap the review list
+    # so a bad scan cannot masquerade as hundreds of extracted medicines.
+    medicines = medicines[:12]
 
     # Never invent medicines when OCR cannot extract readable items
     uncertainty_msg = (
@@ -269,7 +323,7 @@ def parse_medicine_snippet(med_name: str, snippet: str) -> dict:
         form = "Ointment"
 
     # Detect Strength (e.g., 650mg, 500 mg, 40mg, 5ml)
-    strength_match = re.search(r"\b(\d+(?:\.\d+)?\s*(?:mg|g|mcg|ml|iu))\b", snippet, re.IGNORECASE)
+    strength_match = re.search(r"\b(\d+(?:\.\d+)?\s*(?:%|mg|g|mcg|ml|iu))\b", snippet, re.IGNORECASE)
     strength = strength_match.group(1).strip() if strength_match else ""
 
     # Detect Dosage instruction (e.g., "1 tab", "2 tablets", "5 ml", "1-0-1")
@@ -395,6 +449,11 @@ def process_prescription_upload(user_id: int, file_storage: FileStorage, family_
     # OCR Extraction
     raw_text, engine = extract_text_from_file(save_path, ext)
     parsed_data = parse_prescription_text(raw_text)
+    if engine == "TesseractUnavailable":
+        parsed_data["uncertainty_warning"] = (
+            "Local OCR is unavailable because the Tesseract engine is not installed or configured. "
+            "Install Tesseract on the server, then upload a clear, well-lit image. You can still add confirmed items manually."
+        )
 
     # Create ScannedPrescription Record
     rx_record = ScannedPrescription(
@@ -408,7 +467,10 @@ def process_prescription_upload(user_id: int, file_storage: FileStorage, family_
         doctor_detected=parsed_data.get("doctor"),
         clinic_detected=parsed_data.get("clinic"),
         date_detected=parsed_data.get("date"),
-        confidence_score=0.90 if len(parsed_data.get("medicines", [])) > 0 else 0.55,
+        confidence_score=(
+            sum(item.get("confidence", 0.55) for item in parsed_data.get("medicines", [])) / len(parsed_data["medicines"])
+            if parsed_data.get("medicines") else 0.55
+        ),
         notes=notes
     )
     db.session.add(rx_record)
@@ -442,7 +504,7 @@ def process_prescription_upload(user_id: int, file_storage: FileStorage, family_
     return {
         "success": True,
         "message": (
-            f"Prescription scanned! Extracted {len(medicine_items)} medicine(s) — please review & confirm before adding reminders."
+            f"Prescription scanned. Found {len(medicine_items)} possible item(s) — review each before taking action."
             if medicine_items else
             "Prescription scanned, but medicine details were unclear. Please verify and add details manually."
         ),
@@ -482,6 +544,22 @@ def sync_prescription_to_reminders(user_id: int, scanned_prescription_id: int, c
 
     if not items_to_sync:
         return {"success": False, "message": "Please verify and confirm at least one medicine before creating reminders."}, 400
+
+    for item in items_to_sync:
+        med_name = (item.get("medicine_name") or "").strip().casefold()
+        instructions = (item.get("instructions") or "").strip().casefold()
+        if "dextrose" in med_name and ("iv" in med_name or "infusion" in med_name):
+            return {"success": False, "message": "IV infusions cannot be added to home medicine reminders. Follow the clinician's instructions."}, 400
+        if "do not use as a home dose reminder" in instructions:
+            return {"success": False, "message": "This item is a clinician-administered treatment and cannot be added to home reminders."}, 400
+        try:
+            duration = int(item.get("duration_days") or item.get("duration") or 0)
+        except (ValueError, TypeError):
+            duration = 0
+        if not item.get("dosage") or not item.get("frequency") or not 1 <= duration <= 180:
+            return {"success": False, "message": f"Add and verify dosage, frequency, and duration for {item.get('medicine_name', 'each selected item')} before syncing."}, 400
+        if not any(bool(item.get(slot)) for slot in ("morning", "afternoon", "night")):
+            return {"success": False, "message": f"Select at least one reminder time for {item.get('medicine_name', 'each selected item')} before syncing."}, 400
 
     created_schedules = []
     today = datetime.now().date()

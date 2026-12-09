@@ -299,6 +299,25 @@ function initDoctorFiltersAndSort() {
     });
   }
 
+  // Radius URL param reader - auto-select radius from URL on page load
+  (() => {
+    const urlParams = new URLSearchParams(window.location.search);
+    const radiusParam = urlParams.get('radius');
+    const radiusSelect = document.getElementById('doctorRadiusFilter');
+    if (radiusSelect && radiusParam) {
+      // Find and select the matching option
+      const matchingOption = Array.from(radiusSelect.options).find(
+        option => option.value === radiusParam
+      );
+      if (matchingOption) {
+        matchingOption.selected = true;
+        // Trigger change event to apply the radius filter
+        const event = new Event('change', { bubbles: true });
+        radiusSelect.dispatchEvent(event);
+      }
+    }
+  })();
+
   if (searchInput) {
     searchInput.addEventListener('input', applyFiltersAndSort);
   }
