@@ -266,15 +266,15 @@ function initPrescriptionScanner() {
         medicine_name: '',
         strength: '',
         dosage: '',
-        frequency: 'Twice daily',
-        duration_days: 5,
-        timing: 'After Food',
-        morning: true,
+        frequency: '',
+        duration_days: '',
+        timing: '',
+        morning: false,
         afternoon: false,
-        night: true,
-        instructions: 'Take after meals',
-        is_confirmed: true,
-        is_uncertain: false
+        night: false,
+        instructions: '',
+        is_confirmed: false,
+        is_uncertain: true
       };
       const card = createMedicineCard(newItem, currentCount);
       itemsContainer.appendChild(card);

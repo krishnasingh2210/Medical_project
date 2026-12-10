@@ -7,6 +7,7 @@ and provides structured confirmation with 1-click sync to the Smart Medicine Rem
 import os
 import re
 import logging
+from difflib import SequenceMatcher
 from datetime import datetime, timedelta
 from werkzeug.utils import secure_filename
 from werkzeug.datastructures import FileStorage
@@ -153,13 +154,15 @@ def extract_text_from_file(file_path: str, ext: str) -> tuple[str, str]:
             try:
                 with Image.open(file_path) as source_img:
                     img = _preprocess_prescription_image(source_img)
-                    # Handwritten notes often fare better with sparse-text mode;
-                    # choose the pass that yields more readable text.
+                    # Handwriting can be read differently by each segmentation
+                    # mode; keep all passes so the parser can compare evidence.
                     candidates = [
-                        pytesseract.image_to_string(img, config="--psm 6") or "",
-                        pytesseract.image_to_string(img, config="--psm 11") or ""
+                        pytesseract.image_to_string(img, config=f"--psm {psm}") or ""
+                        for psm in (6, 11, 12)
                     ]
-                    extracted_text = max(candidates, key=lambda value: len(value.strip()))
+                    extracted_text = "\n".join(
+                        dict.fromkeys(text.strip() for text in candidates if text.strip())
+                    )
                 engine_used = "TesseractOCR"
             except Exception as e:
                 if "tesseract" in str(e).lower() and ("not found" in str(e).lower() or "not installed" in str(e).lower()):
@@ -278,27 +281,86 @@ def parse_prescription_text(raw_text: str) -> dict:
 
     # Recognize common treatment terms that are often written in advice sections
     # rather than in the tablet/dose format used by routine prescription parsers.
-    normalized_text = re.sub(r"\s+", " ", raw_text.casefold())
-    if re.search(r"\b(?:5\s*%\s*)?dextrose\b", normalized_text) and not any("dextrose" in name for name in seen_names):
-        item = parse_medicine_snippet("Dextrose 5% IV infusion", raw_text)
+    lines_with_dextrose = [
+        line for line in lines
+        if re.search(r"\b(?:5\s*%\s*)?dextrose\b", line, re.IGNORECASE)
+    ]
+    fuzzy_dextrose_lines = [
+        line for line in lines
+        if _line_has_fuzzy_term(line, "dextrose", 0.5)
+        and any(
+            _line_has_fuzzy_term(line, context, 0.5)
+            for context in ("iv", "stat")
+        )
+    ]
+    dextrose_line = (lines_with_dextrose or fuzzy_dextrose_lines)
+    if dextrose_line and not any("dextrose" in name for name in seen_names):
+        source_line = dextrose_line[0]
+        has_readable_strength = bool(re.search(r"(?<!\w)5\s*%(?!\w)", source_line))
+        med_name = (
+            "Dextrose 5% IV infusion"
+            if has_readable_strength
+            else "Possible Dextrose IV infusion"
+        )
+        item = parse_medicine_snippet(med_name, source_line)
         item.update({
-            "instructions": "Possible IV infusion noted. Clinician-administered; verify with the prescriber. Do not use as a home dose reminder.",
+            "form": "IV infusion",
+            "strength": "5%" if has_readable_strength else "",
+            "dosage": "",
+            "frequency": "",
+            "timing": "",
+            "morning": False,
+            "afternoon": False,
+            "night": False,
+            "instructions": "Possible IV infusion noted. Verify with the prescriber; do not use as a home dose reminder.",
             "is_confirmed": False,
             "is_uncertain": True,
-            "confidence": 0.45
+            "confidence": 0.4 if fuzzy_dextrose_lines else 0.45
         })
         medicines.append(item)
         seen_names.add("dextrose")
 
-    if re.search(r"\b(?:ors|oral\s+rehydration\s+salts?)\b", normalized_text) and "ors" not in seen_names:
-        sachet_match = re.search(r"\b(\d+)\s+sachets?\b", normalized_text)
-        item = parse_medicine_snippet("ORS (Oral Rehydration Salts)", raw_text)
+    ors_lines = [
+        line for line in lines
+        if re.search(r"\b(?:ors|oral\s+rehydration\s+salts?)\b", line, re.IGNORECASE)
+    ]
+    fuzzy_ors = False
+    for index, line in enumerate(lines):
+        if not (
+            _line_has_fuzzy_term(line, "ors", 0.75)
+            and re.search(r"\brs\b", line, re.IGNORECASE)
+        ):
+            continue
+        nearby_lines = lines[max(0, index - 3):index + 4]
+        if any(
+            _line_has_fuzzy_term(context_line, context, threshold)
+            for context_line in nearby_lines
+            for context, threshold in (("fluid", 0.8), ("intake", 0.6))
+        ):
+            fuzzy_ors = True
+            break
+    if (ors_lines or fuzzy_ors) and "ors" not in seen_names:
+        source_line = ors_lines[0] if ors_lines else next(
+            line for line in lines
+            if re.search(r"\bor\s*2\b", line, re.IGNORECASE)
+            or (
+                _line_has_fuzzy_term(line, "ors", 0.75)
+                and re.search(r"\brs\b", line, re.IGNORECASE)
+            )
+        )
+        sachet_match = re.search(r"\b(\d+)\s+sachets?\b", source_line, re.IGNORECASE)
+        item = parse_medicine_snippet("ORS (Oral Rehydration Salts)", source_line)
         item.update({
+            "form": "Oral rehydration salts",
             "dosage": f"{sachet_match.group(1)} sachets" if sachet_match else "",
+            "frequency": "",
+            "morning": False,
+            "afternoon": False,
+            "night": False,
             "instructions": "Possible ORS advice noted. Verify the amount and schedule with the prescriber.",
             "is_confirmed": False,
             "is_uncertain": True,
-            "confidence": 0.45
+            "confidence": 0.4 if fuzzy_ors else 0.45
         })
         medicines.append(item)
         seen_names.add("ors")
@@ -338,6 +400,20 @@ def parse_prescription_text(raw_text: str) -> dict:
         "medicines": medicines,
         "uncertainty_warning": uncertainty_msg
     }
+
+
+def _line_has_fuzzy_term(line: str, term: str, threshold: float) -> bool:
+    """Checks OCR words and adjacent split words against a term conservatively."""
+    words = re.findall(r"[a-z0-9]+", line.casefold())
+    candidates = words + [
+        words[index] + words[index + 1]
+        for index in range(len(words) - 1)
+    ]
+    return any(
+        SequenceMatcher(None, candidate, term).ratio() >= threshold
+        for candidate in candidates
+        if abs(len(candidate) - len(term)) <= 2
+    )
 
 
 def parse_medicine_snippet(med_name: str, snippet: str) -> dict:
