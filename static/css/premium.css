@@ -1,0 +1,1620 @@
+/* ==========================================================================
+   MediNear AI — Premium UI Enhancement Stylesheet
+   Layers over style.css + medinear_v2.css without breaking existing styles.
+   Design language: Apollo 24|7 clarity + 1mg product polish + Practo trust.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. ENHANCED DESIGN TOKENS (extend existing :root)
+   -------------------------------------------------------------------------- */
+:root {
+  /* Richer brand gradients */
+  --gradient-brand: linear-gradient(135deg, #065F69 0%, #087F8C 60%, #0A9FB1 100%);
+  --gradient-hero: linear-gradient(160deg, #EAF7F7 0%, #F0F8FF 40%, #F7FAFC 100%);
+  --gradient-card-hover: linear-gradient(135deg, rgba(8,127,140,0.04) 0%, rgba(37,99,235,0.03) 100%);
+
+  /* Premium shadows */
+  --shadow-card: 0 2px 8px rgba(15,23,42,0.06), 0 1px 3px rgba(15,23,42,0.04);
+  --shadow-card-hover: 0 8px 24px rgba(8,99,108,0.12), 0 2px 8px rgba(8,99,108,0.06);
+  --shadow-navbar: 0 1px 0 rgba(226,232,240,0.9), 0 4px 16px rgba(15,23,42,0.04);
+  --shadow-dropdown: 0 20px 40px rgba(15,23,42,0.12), 0 6px 16px rgba(15,23,42,0.06);
+  --shadow-hero-search: 0 24px 56px rgba(15,23,42,0.11), 0 4px 16px rgba(15,23,42,0.05);
+  --shadow-button: 0 2px 6px rgba(8,99,108,0.18);
+  --shadow-button-hover: 0 4px 14px rgba(8,99,108,0.28);
+
+  /* Refined spacing */
+  --section-gap: 5rem;
+  --card-padding: 1.5rem;
+
+  /* Trust palette */
+  --trust-green: #059669;
+  --trust-green-bg: #ECFDF5;
+  --trust-gold: #D97706;
+  --trust-gold-bg: #FEF3C7;
+  --accent-purple: #7C3AED;
+  --accent-purple-bg: #EDE9FE;
+}
+
+/* --------------------------------------------------------------------------
+   2. TYPOGRAPHY REFINEMENT
+   -------------------------------------------------------------------------- */
+.section-eyebrow {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--primary);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-bottom: 0.4rem;
+}
+
+.section-title {
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  font-weight: 800;
+  color: var(--text-primary);
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+  margin-bottom: 0.5rem;
+}
+
+.section-subtitle {
+  font-size: 0.95rem;
+  color: var(--text-muted);
+  line-height: 1.6;
+}
+
+/* --------------------------------------------------------------------------
+   3. PREMIUM NAVBAR
+   -------------------------------------------------------------------------- */
+.medinear-navbar {
+  background: rgba(255,255,255,0.97) !important;
+  backdrop-filter: blur(16px) saturate(180%);
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  box-shadow: var(--shadow-navbar) !important;
+  border-bottom: 1px solid rgba(226,232,240,0.9) !important;
+  padding: 0 !important;
+  min-height: 64px;
+}
+
+.medinear-navbar .container {
+  min-height: 64px;
+  display: flex;
+  align-items: center;
+}
+
+/* Logo enhancement */
+.medinear-navbar .navbar-brand img {
+  height: 36px;
+  transition: transform 0.2s ease, filter 0.2s ease;
+}
+
+.medinear-navbar .navbar-brand:hover img {
+  transform: scale(1.03);
+  filter: brightness(1.05);
+}
+
+/* Nav links — pill style on hover/active */
+.medinear-navbar .nav-link {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #374151 !important;
+  padding: 0.45rem 0.8rem !important;
+  border-radius: 8px;
+  letter-spacing: 0.01em;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.medinear-navbar .nav-link:hover {
+  color: var(--primary) !important;
+  background-color: rgba(8,127,140,0.07);
+}
+
+.medinear-navbar .nav-link.active {
+  color: var(--primary) !important;
+  background-color: rgba(8,99,108,0.1);
+  font-weight: 600;
+}
+
+/* Dropdown menu premium */
+.medinear-navbar .dropdown-menu {
+  box-shadow: var(--shadow-dropdown) !important;
+  border: 1px solid rgba(226,232,240,0.9) !important;
+  border-radius: 14px !important;
+  padding: 0.5rem !important;
+  margin-top: 0.4rem !important;
+  min-width: 200px;
+  animation: dropFadeIn 0.16s cubic-bezier(0.16,1,0.3,1);
+}
+
+@keyframes dropFadeIn {
+  from { opacity:0; transform:translateY(6px) scale(0.98); }
+  to   { opacity:1; transform:translateY(0) scale(1); }
+}
+
+.medinear-navbar .dropdown-item {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #374151;
+  border-radius: 8px;
+  padding: 0.55rem 0.85rem;
+  transition: background 0.13s ease, color 0.13s ease, padding-left 0.13s ease;
+}
+
+.medinear-navbar .dropdown-item:hover {
+  background-color: rgba(8,127,140,0.08);
+  color: var(--primary);
+  padding-left: 1.1rem;
+}
+
+/* Nav icon buttons refined */
+.nav-icon-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px !important;
+  background: #F8FAFC !important;
+  border: 1px solid #E8EDF2 !important;
+  color: #4B5563 !important;
+  transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease !important;
+}
+
+.nav-icon-btn:hover {
+  background: #FFFFFF !important;
+  border-color: var(--primary) !important;
+  color: var(--primary) !important;
+  box-shadow: 0 2px 8px rgba(8,99,108,0.12) !important;
+  transform: translateY(-1px);
+}
+
+/* User pill */
+.user-nav-pill {
+  border-radius: 10px !important;
+  padding: 0.3rem 0.75rem 0.3rem 0.4rem !important;
+  border: 1px solid #E8EDF2 !important;
+  background: #F8FAFC !important;
+  transition: all 0.15s ease !important;
+}
+
+.user-nav-pill:hover {
+  border-color: var(--primary) !important;
+  background: #FFFFFF !important;
+  box-shadow: 0 2px 8px rgba(8,99,108,0.1) !important;
+}
+
+/* Top utility bar */
+.top-utility-bar {
+  background: #0C2340 !important;
+  font-size: 0.78rem;
+  padding-top: 0.4rem !important;
+  padding-bottom: 0.4rem !important;
+  letter-spacing: 0.01em;
+}
+
+/* --------------------------------------------------------------------------
+   4. HERO SECTION — PREMIUM DEPTH
+   -------------------------------------------------------------------------- */
+.home-hero {
+  background: var(--gradient-hero) !important;
+  position: relative;
+  overflow: hidden;
+  padding: clamp(3.5rem, 7vw, 6rem) 0 3.5rem !important;
+}
+
+/* Decorative background rings */
+.home-hero::before {
+  content: '';
+  position: absolute;
+  top: -60px;
+  right: -80px;
+  width: 420px;
+  height: 420px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(8,127,140,0.06) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+.home-hero::after {
+  content: '';
+  position: absolute;
+  bottom: -40px;
+  left: -60px;
+  width: 320px;
+  height: 320px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(37,99,235,0.05) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+/* Hero badge */
+.hero-badge {
+  background: rgba(255,255,255,0.95) !important;
+  border: 1px solid rgba(8,127,140,0.2) !important;
+  box-shadow: 0 4px 16px rgba(8,99,108,0.08) !important;
+  padding: 0.4rem 1rem !important;
+  font-size: 0.82rem !important;
+  font-weight: 600 !important;
+  backdrop-filter: blur(4px);
+}
+
+/* Hero title */
+.hero-title {
+  font-size: clamp(2.2rem, 5vw, 3.75rem) !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.04em !important;
+  line-height: 1.1 !important;
+  color: #0F172A !important;
+}
+
+.hero-title-accent {
+  background: var(--gradient-brand);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* Hero subtitle */
+.hero-subtitle {
+  font-size: clamp(0.95rem, 1.8vw, 1.1rem) !important;
+  color: #4B5563 !important;
+  line-height: 1.65 !important;
+}
+
+/* Hero search card */
+.main-search-card {
+  box-shadow: var(--shadow-hero-search) !important;
+  border-radius: 20px !important;
+  border: 1px solid rgba(226,232,240,0.85) !important;
+  background: #FFFFFF !important;
+  padding: 1.25rem !important;
+}
+
+/* Search input group */
+.search-input-group .form-control,
+.search-input-group .form-select {
+  height: 50px !important;
+  border-radius: 10px !important;
+  border: 1.5px solid #E2E8F0 !important;
+  background: #F8FAFC !important;
+  font-size: 0.9rem !important;
+  font-weight: 500 !important;
+  transition: all 0.2s ease !important;
+}
+
+.search-input-group .form-control:focus,
+.search-input-group .form-select:focus {
+  background: #FFFFFF !important;
+  border-color: var(--primary) !important;
+  box-shadow: 0 0 0 3px rgba(8,127,140,0.12) !important;
+}
+
+/* --------------------------------------------------------------------------
+   5. TRUST BAR — NEW SECTION BELOW HERO
+   -------------------------------------------------------------------------- */
+.trust-bar {
+  background: #FFFFFF;
+  border-top: 1px solid #F1F5F9;
+  border-bottom: 1px solid #F1F5F9;
+  padding: 1rem 0;
+}
+
+.trust-item {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #374151;
+  white-space: nowrap;
+}
+
+.trust-item-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.95rem;
+  flex-shrink: 0;
+}
+
+/* --------------------------------------------------------------------------
+   6. SERVICE CATEGORY CARDS — PREMIUM
+   -------------------------------------------------------------------------- */
+.category-pill-card {
+  background: #FFFFFF !important;
+  border: 1.5px solid #EEF2F7 !important;
+  border-radius: 16px !important;
+  padding: 1.5rem 1.25rem !important;
+  transition: all 0.22s cubic-bezier(0.16,1,0.3,1) !important;
+  box-shadow: 0 2px 8px rgba(15,23,42,0.04) !important;
+  position: relative;
+  overflow: hidden;
+}
+
+.category-pill-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--gradient-card-hover);
+  opacity: 0;
+  transition: opacity 0.22s ease;
+  pointer-events: none;
+}
+
+.category-pill-card:hover::before {
+  opacity: 1;
+}
+
+.category-pill-card:hover {
+  border-color: rgba(8,127,140,0.3) !important;
+  box-shadow: var(--shadow-card-hover) !important;
+  transform: translateY(-4px) !important;
+}
+
+.category-pill-card .icon-box {
+  width: 52px !important;
+  height: 52px !important;
+  border-radius: 14px !important;
+  font-size: 1.3rem !important;
+  margin-bottom: 0.85rem !important;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.06) !important;
+  transition: transform 0.22s ease, box-shadow 0.22s ease !important;
+}
+
+.category-pill-card:hover .icon-box {
+  transform: translateY(-2px) scale(1.08) !important;
+  box-shadow: 0 6px 14px rgba(0,0,0,0.1) !important;
+}
+
+.category-pill-card h3 {
+  font-size: 0.95rem !important;
+  font-weight: 700 !important;
+  color: #1E293B !important;
+  margin-bottom: 0.3rem !important;
+}
+
+.category-pill-card p {
+  font-size: 0.78rem !important;
+  color: #64748B !important;
+  line-height: 1.5 !important;
+}
+
+/* --------------------------------------------------------------------------
+   7. DOCTOR CARDS — PREMIUM POLISH
+   -------------------------------------------------------------------------- */
+.doctor-card {
+  background: #FFFFFF !important;
+  border: 1.5px solid #EEF2F7 !important;
+  border-radius: 16px !important;
+  box-shadow: var(--shadow-card) !important;
+  transition: all 0.22s cubic-bezier(0.16,1,0.3,1) !important;
+  overflow: hidden;
+}
+
+.doctor-card:hover {
+  border-color: rgba(8,127,140,0.28) !important;
+  box-shadow: var(--shadow-card-hover) !important;
+  transform: translateY(-3px) !important;
+}
+
+/* Avatar with ring on hover */
+.doctor-avatar-wrap img {
+  border: 2.5px solid #EEF2F7 !important;
+  transition: border-color 0.2s ease !important;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.08) !important;
+}
+
+.doctor-card:hover .doctor-avatar-wrap img {
+  border-color: rgba(8,127,140,0.3) !important;
+}
+
+/* Rating stars — golden */
+.doctor-rating {
+  color: #D97706 !important;
+  font-weight: 700 !important;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+/* Availability indicator */
+.availability-open {
+  background: linear-gradient(135deg, #ECFDF5, #D1FAE5) !important;
+  color: #065F46 !important;
+  border: 1px solid rgba(16,185,129,0.2) !important;
+  font-weight: 600 !important;
+  border-radius: 8px !important;
+  font-size: 0.8rem !important;
+}
+
+.availability-closed {
+  background: #F8FAFC !important;
+  color: #64748B !important;
+  border: 1px solid #E2E8F0 !important;
+  border-radius: 8px !important;
+  font-size: 0.8rem !important;
+}
+
+/* Fee tag */
+.fee-amount {
+  font-size: 1.1rem !important;
+  font-weight: 800 !important;
+  color: #0F172A !important;
+  letter-spacing: -0.02em;
+}
+
+/* Verified badge */
+.badge-verified {
+  background: var(--trust-green-bg) !important;
+  color: var(--trust-green) !important;
+  font-size: 0.72rem !important;
+  font-weight: 700 !important;
+  border: 1px solid rgba(5,150,105,0.2) !important;
+  padding: 0.22rem 0.6rem !important;
+  border-radius: 9999px !important;
+}
+
+.badge-specialty {
+  background: rgba(8,127,140,0.1) !important;
+  color: var(--primary) !important;
+  font-size: 0.75rem !important;
+  font-weight: 700 !important;
+  border: 1px solid rgba(8,127,140,0.18) !important;
+  padding: 0.22rem 0.65rem !important;
+  border-radius: 9999px !important;
+}
+
+.badge-distance {
+  background: #F1F5F9 !important;
+  color: #475569 !important;
+  font-size: 0.72rem !important;
+  border: 1px solid #E2E8F0 !important;
+}
+
+/* --------------------------------------------------------------------------
+   8. MEDICINE PRODUCT CARDS — 1mg INSPIRED
+   -------------------------------------------------------------------------- */
+.product-card {
+  background: #FFFFFF !important;
+  border: 1.5px solid #EEF2F7 !important;
+  border-radius: 14px !important;
+  box-shadow: var(--shadow-card) !important;
+  transition: all 0.22s cubic-bezier(0.16,1,0.3,1) !important;
+  overflow: hidden;
+}
+
+.product-card:hover {
+  border-color: rgba(8,127,140,0.28) !important;
+  box-shadow: var(--shadow-card-hover) !important;
+  transform: translateY(-3px) !important;
+}
+
+.product-img-box {
+  background: linear-gradient(135deg, #F8FAFC 0%, #EFF6FF 100%) !important;
+  border-bottom: 1px solid #F1F5F9 !important;
+  position: relative;
+}
+
+/* Discount badge — gradient green */
+.product-badge-discount {
+  background: linear-gradient(135deg, #059669, #047857) !important;
+  font-size: 0.7rem !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.03em;
+  box-shadow: 0 2px 6px rgba(5,150,105,0.3) !important;
+}
+
+/* Rx badge */
+.product-badge-rx {
+  background: #FFFBEB !important;
+  color: #92400E !important;
+  border: 1px solid #FCD34D !important;
+  font-weight: 700 !important;
+}
+
+/* --------------------------------------------------------------------------
+   9. SECTION SEPARATORS & LAYOUT
+   -------------------------------------------------------------------------- */
+.premium-section {
+  padding: var(--section-gap) 0;
+}
+
+.premium-section-alt {
+  background: #F8FAFC;
+  padding: var(--section-gap) 0;
+}
+
+.premium-section-white {
+  background: #FFFFFF;
+  padding: var(--section-gap) 0;
+  border-top: 1px solid #F1F5F9;
+  border-bottom: 1px solid #F1F5F9;
+}
+
+/* Section header pattern */
+.section-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-bottom: 2rem;
+}
+
+.section-header .section-eyebrow + h2,
+.section-header .section-eyebrow + .section-title {
+  margin-top: 0.1rem;
+}
+
+/* --------------------------------------------------------------------------
+   10. CARD GRID — STAT / KPI CARDS (DASHBOARD)
+   -------------------------------------------------------------------------- */
+.stat-kpi-card {
+  background: #FFFFFF;
+  border: 1.5px solid #EEF2F7;
+  border-radius: 16px;
+  padding: 1.25rem 1.5rem;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  box-shadow: var(--shadow-card);
+  transition: var(--transition);
+  overflow: hidden;
+  position: relative;
+}
+
+.stat-kpi-card::after {
+  content: '';
+  position: absolute;
+  right: -16px;
+  bottom: -16px;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: rgba(8,127,140,0.04);
+  pointer-events: none;
+}
+
+.stat-kpi-card:hover {
+  border-color: rgba(8,127,140,0.2);
+  box-shadow: var(--shadow-card-hover);
+  transform: translateY(-2px);
+}
+
+.stat-kpi-icon {
+  width: 50px;
+  height: 50px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.35rem;
+  flex-shrink: 0;
+}
+
+.stat-icon-teal {
+  background: rgba(8,127,140,0.1);
+  color: var(--primary);
+}
+
+.stat-icon-blue {
+  background: rgba(37,99,235,0.1);
+  color: var(--secondary);
+}
+
+.stat-icon-mint {
+  background: rgba(16,185,129,0.1);
+  color: var(--trust-green);
+}
+
+.stat-value {
+  font-size: 1.75rem;
+  font-weight: 800;
+  color: #0F172A;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+
+.stat-label {
+  font-size: 0.8rem;
+  color: #64748B;
+  font-weight: 500;
+  margin-top: 0.2rem;
+}
+
+/* --------------------------------------------------------------------------
+   11. PREMIUM BUTTONS
+   -------------------------------------------------------------------------- */
+.btn-primary-teal {
+  background: var(--gradient-brand) !important;
+  border: none !important;
+  color: #FFFFFF !important;
+  font-weight: 600 !important;
+  font-size: 0.9rem !important;
+  padding: 0.6rem 1.4rem !important;
+  border-radius: 10px !important;
+  box-shadow: var(--shadow-button) !important;
+  transition: all 0.2s ease !important;
+  letter-spacing: 0.01em;
+}
+
+.btn-primary-teal:hover,
+.btn-primary-teal:focus {
+  background: linear-gradient(135deg, #054E56 0%, #065F69 60%, #087F8C 100%) !important;
+  box-shadow: var(--shadow-button-hover) !important;
+  transform: translateY(-1px) !important;
+  color: #FFFFFF !important;
+}
+
+.btn-primary-teal:active {
+  transform: translateY(0) !important;
+  box-shadow: var(--shadow-button) !important;
+}
+
+.btn-outline-teal {
+  border: 1.5px solid var(--primary) !important;
+  color: var(--primary) !important;
+  background: transparent !important;
+  font-weight: 600 !important;
+  font-size: 0.9rem !important;
+  padding: 0.55rem 1.3rem !important;
+  border-radius: 10px !important;
+  transition: all 0.2s ease !important;
+}
+
+.btn-outline-teal:hover {
+  background: var(--gradient-brand) !important;
+  color: #FFFFFF !important;
+  border-color: transparent !important;
+  box-shadow: var(--shadow-button) !important;
+  transform: translateY(-1px) !important;
+}
+
+/* --------------------------------------------------------------------------
+   12. FORM CONTROLS — PREMIUM
+   -------------------------------------------------------------------------- */
+.form-control,
+.form-select {
+  border-radius: 10px !important;
+  border: 1.5px solid #E2E8F0 !important;
+  font-size: 0.9rem !important;
+  color: #0F172A !important;
+  background: #FAFBFC !important;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease !important;
+  padding: 0.65rem 1rem !important;
+}
+
+.form-control:focus,
+.form-select:focus {
+  background: #FFFFFF !important;
+  border-color: var(--primary) !important;
+  box-shadow: 0 0 0 3px rgba(8,127,140,0.12) !important;
+  color: #0F172A !important;
+}
+
+.form-label {
+  font-weight: 600 !important;
+  font-size: 0.85rem !important;
+  color: #374151 !important;
+  margin-bottom: 0.4rem !important;
+}
+
+/* Auth cards */
+.auth-card {
+  background: #FFFFFF;
+  border: 1.5px solid #EEF2F7;
+  border-radius: 20px;
+  box-shadow: 0 20px 50px rgba(15,23,42,0.08), 0 4px 16px rgba(15,23,42,0.04);
+  padding: 2.5rem 2rem;
+}
+
+.auth-brand-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, rgba(8,127,140,0.1), rgba(37,99,235,0.08));
+  border: 1.5px solid rgba(8,127,140,0.15);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.5rem;
+  color: var(--primary);
+  margin-bottom: 1rem;
+}
+
+/* --------------------------------------------------------------------------
+   13. DASHBOARD WELCOME BANNER
+   -------------------------------------------------------------------------- */
+.welcome-banner {
+  background: var(--gradient-brand);
+  border-radius: 20px;
+  padding: 2rem 2rem;
+  margin-bottom: 1.75rem;
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 12px 32px rgba(8,99,108,0.2);
+}
+
+.welcome-banner::before {
+  content: '';
+  position: absolute;
+  top: -40px;
+  right: -40px;
+  width: 240px;
+  height: 240px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.05);
+  pointer-events: none;
+}
+
+.welcome-banner::after {
+  content: '';
+  position: absolute;
+  bottom: -60px;
+  right: 120px;
+  width: 180px;
+  height: 180px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.03);
+  pointer-events: none;
+}
+
+.welcome-avatar-box {
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  background: rgba(255,255,255,0.2);
+  border: 2px solid rgba(255,255,255,0.3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.3rem;
+  font-weight: 800;
+  color: #FFFFFF;
+  flex-shrink: 0;
+  backdrop-filter: blur(4px);
+}
+
+/* --------------------------------------------------------------------------
+   14. HOSPITAL & PHARMACY CARDS
+   -------------------------------------------------------------------------- */
+.hospital-card,
+.pharmacy-card {
+  background: #FFFFFF !important;
+  border: 1.5px solid #EEF2F7 !important;
+  border-radius: 16px !important;
+  box-shadow: var(--shadow-card) !important;
+  transition: all 0.22s cubic-bezier(0.16,1,0.3,1) !important;
+}
+
+.hospital-card:hover,
+.pharmacy-card:hover {
+  border-color: rgba(8,127,140,0.25) !important;
+  box-shadow: var(--shadow-card-hover) !important;
+  transform: translateY(-3px) !important;
+}
+
+/* Emergency contact strip */
+.emergency-contact-box {
+  background: linear-gradient(135deg, #FFF1F2, #FEE2E2) !important;
+  border: 1px solid #FECDD3 !important;
+  border-radius: 10px !important;
+}
+
+.emergency-contact-phone {
+  font-weight: 800 !important;
+  font-size: 1rem !important;
+}
+
+/* --------------------------------------------------------------------------
+   15. FOOTER POLISH
+   -------------------------------------------------------------------------- */
+.medinear-footer {
+  background: linear-gradient(180deg, #0A1929 0%, #0F1F2E 100%) !important;
+  border-top: 1px solid rgba(255,255,255,0.05);
+}
+
+.medinear-footer h5 {
+  color: #FFFFFF !important;
+  font-size: 0.95rem !important;
+  letter-spacing: 0.02em;
+  font-weight: 700 !important;
+}
+
+.medinear-footer a {
+  color: #94A3B8 !important;
+  font-size: 0.875rem;
+  transition: color 0.15s ease, padding-left 0.15s ease !important;
+}
+
+.medinear-footer a:hover {
+  color: #E0F2FE !important;
+  padding-left: 3px;
+}
+
+/* Footer divider line */
+.footer-disclaimer-box {
+  background: rgba(255,255,255,0.04) !important;
+  border: 1px solid rgba(255,255,255,0.08) !important;
+  border-radius: 12px !important;
+}
+
+/* --------------------------------------------------------------------------
+   16. PAGE SECTION HEADERS (used in doctors, medicines, etc.)
+   -------------------------------------------------------------------------- */
+.saas-page-header {
+  background: linear-gradient(135deg, #FFFFFF 0%, #F0FAF9 55%, #EFF6FF 100%) !important;
+  border-bottom: 1px solid #EEF2F7 !important;
+  padding: 1.75rem 0 !important;
+}
+
+/* --------------------------------------------------------------------------
+   17. MEDINEAR CARDS — GENERAL
+   -------------------------------------------------------------------------- */
+.medinear-card {
+  background: #FFFFFF !important;
+  border: 1.5px solid #EEF2F7 !important;
+  border-radius: 16px !important;
+  box-shadow: var(--shadow-card) !important;
+  transition: box-shadow 0.2s ease, border-color 0.2s ease, transform 0.2s ease !important;
+}
+
+.medinear-card:hover {
+  box-shadow: var(--shadow-card-hover) !important;
+  border-color: rgba(8,127,140,0.22) !important;
+}
+
+/* SaaS cards */
+.saas-card {
+  background: #FFFFFF !important;
+  border: 1.5px solid #EEF2F7 !important;
+  border-radius: 14px !important;
+  box-shadow: var(--shadow-card) !important;
+  transition: box-shadow 0.2s ease, border-color 0.2s ease, transform 0.2s ease !important;
+}
+
+.saas-card-hover:hover {
+  box-shadow: var(--shadow-card-hover) !important;
+  border-color: rgba(8,127,140,0.22) !important;
+  transform: translateY(-2px) !important;
+}
+
+/* --------------------------------------------------------------------------
+   18. AI ASSISTANT
+   -------------------------------------------------------------------------- */
+.ai-assistant-wrapper {
+  border: 1.5px solid #EEF2F7 !important;
+  border-radius: 20px !important;
+  box-shadow: 0 20px 50px rgba(15,23,42,0.08) !important;
+}
+
+.ai-assistant-header {
+  background: var(--gradient-brand) !important;
+  padding: 1.25rem 1.5rem !important;
+}
+
+/* --------------------------------------------------------------------------
+   19. PROVIDER / ADMIN DASHBOARD HERO
+   -------------------------------------------------------------------------- */
+.provider-hero,
+.saas-hero-gradient {
+  background: var(--gradient-brand) !important;
+  border-radius: 20px !important;
+  box-shadow: 0 16px 40px rgba(8,99,108,0.22) !important;
+  overflow: hidden;
+  position: relative;
+}
+
+.provider-hero::after,
+.saas-hero-gradient::after {
+  content: '';
+  position: absolute;
+  top: -40px;
+  right: -40px;
+  width: 220px;
+  height: 220px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.04);
+  pointer-events: none;
+}
+
+/* --------------------------------------------------------------------------
+   20. BADGE ENHANCEMENTS
+   -------------------------------------------------------------------------- */
+.badge-24x7 {
+  background: linear-gradient(135deg, #FEF2F2, #FFE4E6) !important;
+  color: #DC2626 !important;
+  font-weight: 700 !important;
+  border: 1px solid rgba(220,38,38,0.2) !important;
+}
+
+/* Demo / sample data badge */
+.badge-sample-data {
+  background: #F1F5F9 !important;
+  color: #475569 !important;
+  border: 1px solid #E2E8F0 !important;
+  font-size: 0.7rem !important;
+  font-weight: 600 !important;
+  border-radius: 9999px !important;
+  padding: 0.2rem 0.6rem !important;
+}
+
+/* --------------------------------------------------------------------------
+   21. STICKY CART BAR
+   -------------------------------------------------------------------------- */
+.sticky-cart-summary {
+  background: linear-gradient(90deg, #0F1F2E, #152B3C) !important;
+  border-top: 1px solid rgba(255,255,255,0.08) !important;
+  backdrop-filter: blur(12px);
+}
+
+/* --------------------------------------------------------------------------
+   22. MOBILE BOTTOM NAV — REFINEMENT
+   -------------------------------------------------------------------------- */
+.mobile-bottom-nav {
+  box-shadow: 0 -4px 16px rgba(15,23,42,0.08) !important;
+  border-top: 1px solid #EEF2F7 !important;
+}
+
+.mobile-nav-item.active {
+  color: var(--primary) !important;
+}
+
+.mobile-nav-item.active i {
+  font-size: 1.25rem;
+}
+
+/* --------------------------------------------------------------------------
+   23. HORIZONTAL STAT BAR (homepage)
+   -------------------------------------------------------------------------- */
+.stats-counter-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0;
+  background: #FFFFFF;
+  border: 1.5px solid #EEF2F7;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: var(--shadow-card);
+}
+
+.stats-counter-item {
+  flex: 1;
+  min-width: 140px;
+  text-align: center;
+  padding: 1.25rem 1rem;
+  border-right: 1px solid #F1F5F9;
+  position: relative;
+}
+
+.stats-counter-item:last-child {
+  border-right: none;
+}
+
+.stats-counter-number {
+  font-size: 1.75rem;
+  font-weight: 800;
+  color: var(--primary);
+  letter-spacing: -0.03em;
+  line-height: 1;
+  display: block;
+}
+
+.stats-counter-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #64748B;
+  margin-top: 0.3rem;
+  display: block;
+}
+
+/* --------------------------------------------------------------------------
+   24. LAB TEST CARDS
+   -------------------------------------------------------------------------- */
+.lab-test-card {
+  background: #FFFFFF;
+  border: 1.5px solid #EEF2F7;
+  border-radius: 14px;
+  padding: 1.25rem;
+  box-shadow: var(--shadow-card);
+  transition: all 0.22s cubic-bezier(0.16,1,0.3,1);
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.lab-test-card:hover {
+  border-color: rgba(8,127,140,0.25);
+  box-shadow: var(--shadow-card-hover);
+  transform: translateY(-2px);
+}
+
+/* --------------------------------------------------------------------------
+   25. NOTIFICATIONS PAGE
+   -------------------------------------------------------------------------- */
+.notification-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid #F1F5F9;
+  transition: background 0.15s ease;
+}
+
+.notification-item:hover {
+  background: #F8FAFC;
+}
+
+.notification-item.unread {
+  background: rgba(8,127,140,0.03);
+  border-left: 3px solid var(--primary);
+}
+
+.notification-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1rem;
+  flex-shrink: 0;
+}
+
+/* --------------------------------------------------------------------------
+   26. FILTER CHIPS
+   -------------------------------------------------------------------------- */
+.filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.4rem 0.9rem;
+  border-radius: 9999px;
+  background: #FFFFFF;
+  border: 1.5px solid #E2E8F0;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #374151;
+  text-decoration: none;
+  transition: all 0.18s ease;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.filter-chip:hover,
+.filter-chip.active {
+  background: var(--gradient-brand);
+  color: #FFFFFF !important;
+  border-color: transparent;
+  box-shadow: 0 4px 10px rgba(8,99,108,0.2);
+  transform: translateY(-1px);
+}
+
+/* --------------------------------------------------------------------------
+   27. PAGE LOADER & SKELETON
+   -------------------------------------------------------------------------- */
+.page-loading-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 3px;
+  background: var(--gradient-brand);
+  z-index: 9999;
+  transition: width 0.3s ease;
+  border-radius: 0 2px 2px 0;
+  box-shadow: 0 0 8px rgba(8,127,140,0.4);
+}
+
+/* --------------------------------------------------------------------------
+   28. SCROLL POLISH
+   -------------------------------------------------------------------------- */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #F1F5F9;
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #CBD5E1;
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #94A3B8;
+}
+
+/* --------------------------------------------------------------------------
+   29. APPOINTMENTS LIST
+   -------------------------------------------------------------------------- */
+.appointment-row {
+  background: #FFFFFF;
+  border: 1.5px solid #EEF2F7;
+  border-radius: 14px;
+  padding: 1.25rem;
+  margin-bottom: 0.85rem;
+  transition: all 0.2s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+.appointment-row::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background: var(--gradient-brand);
+  border-radius: 4px 0 0 4px;
+}
+
+.appointment-row:hover {
+  border-color: rgba(8,127,140,0.2);
+  box-shadow: var(--shadow-card-hover);
+  transform: translateX(2px);
+}
+
+.appointment-row.status-confirmed::before {
+  background: linear-gradient(180deg, #059669, #10B981);
+}
+
+.appointment-row.status-pending::before {
+  background: linear-gradient(180deg, #D97706, #F59E0B);
+}
+
+.appointment-row.status-completed::before {
+  background: linear-gradient(180deg, #64748B, #94A3B8);
+}
+
+.appointment-row.status-cancelled::before {
+  background: linear-gradient(180deg, #DC2626, #EF4444);
+}
+
+/* --------------------------------------------------------------------------
+   30. CART & CHECKOUT
+   -------------------------------------------------------------------------- */
+.cart-item-row {
+  background: #FFFFFF;
+  border: 1.5px solid #EEF2F7;
+  border-radius: 14px;
+  padding: 1.25rem;
+  margin-bottom: 0.85rem;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.cart-item-row:hover {
+  border-color: rgba(8,127,140,0.2);
+  box-shadow: var(--shadow-card);
+}
+
+.order-summary-card {
+  background: #FFFFFF;
+  border: 1.5px solid #EEF2F7;
+  border-radius: 16px;
+  padding: 1.5rem;
+  box-shadow: var(--shadow-card);
+  position: sticky;
+  top: 90px;
+}
+
+/* --------------------------------------------------------------------------
+   31. PRESCRIPTION SCANNER
+   -------------------------------------------------------------------------- */
+.upload-dropzone {
+  background: #F8FAFC;
+  border: 2px dashed #CBD5E1;
+  border-radius: 16px;
+  padding: 3rem 2rem;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.upload-dropzone:hover,
+.upload-dropzone.drag-over {
+  background: rgba(8,127,140,0.04);
+  border-color: var(--primary);
+  border-style: solid;
+}
+
+/* --------------------------------------------------------------------------
+   32. SPECIALTY ICONS — COLORED PILL SHAPES
+   -------------------------------------------------------------------------- */
+.specialty-icon-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem 0.75rem;
+  border-radius: 9999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  background: rgba(8,127,140,0.08);
+  color: var(--primary);
+  border: 1px solid rgba(8,127,140,0.15);
+}
+
+/* --------------------------------------------------------------------------
+   33. VIDEO CONSULTATION ROOM
+   -------------------------------------------------------------------------- */
+.video-room-layout {
+  background: #0A1120;
+  min-height: 100vh;
+}
+
+.video-controls-bar {
+  background: rgba(10,17,32,0.95);
+  backdrop-filter: blur(12px);
+  border-top: 1px solid rgba(255,255,255,0.08);
+  padding: 1rem 2rem;
+}
+
+.video-btn {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.1rem;
+  border: none;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.video-btn-mute {
+  background: rgba(255,255,255,0.12);
+  color: #FFFFFF;
+}
+
+.video-btn-mute:hover {
+  background: rgba(255,255,255,0.2);
+}
+
+.video-btn-end {
+  background: #DC2626;
+  color: #FFFFFF;
+  width: 60px;
+  height: 60px;
+  font-size: 1.3rem;
+  box-shadow: 0 4px 16px rgba(220,38,38,0.4);
+}
+
+.video-btn-end:hover {
+  background: #B91C1C;
+}
+
+/* --------------------------------------------------------------------------
+   34. TOAST REFINEMENT
+   -------------------------------------------------------------------------- */
+.medinear-toast {
+  border-radius: 12px !important;
+  box-shadow: 0 16px 40px rgba(15,23,42,0.1) !important;
+  border: 1px solid #EEF2F7 !important;
+  backdrop-filter: blur(8px);
+}
+
+/* --------------------------------------------------------------------------
+   35. HEALTH HUB
+   -------------------------------------------------------------------------- */
+.health-metric-card {
+  background: #FFFFFF;
+  border: 1.5px solid #EEF2F7;
+  border-radius: 14px;
+  padding: 1.25rem;
+  box-shadow: var(--shadow-card);
+  text-align: center;
+  transition: all 0.2s ease;
+}
+
+.health-metric-card:hover {
+  border-color: rgba(8,127,140,0.2);
+  box-shadow: var(--shadow-card-hover);
+  transform: translateY(-2px);
+}
+
+/* --------------------------------------------------------------------------
+   36. SPECIALIST QUICK FILTERS (specialties row)
+   -------------------------------------------------------------------------- */
+.specialty-scroll-row {
+  display: flex;
+  overflow-x: auto;
+  gap: 0.5rem;
+  padding: 0.25rem 0 0.5rem;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.specialty-scroll-row::-webkit-scrollbar {
+  display: none;
+}
+
+/* --------------------------------------------------------------------------
+   37. QUICK ACCESS CHIPS — homepage category shortcuts
+   -------------------------------------------------------------------------- */
+.quick-access-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.5rem 1rem;
+  border-radius: 9999px;
+  background: #FFFFFF;
+  border: 1.5px solid #E2E8F0;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #374151;
+  text-decoration: none;
+  transition: all 0.18s ease;
+  white-space: nowrap;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+}
+
+.quick-access-chip:hover {
+  background: rgba(8,127,140,0.06);
+  border-color: rgba(8,127,140,0.3);
+  color: var(--primary) !important;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 10px rgba(8,99,108,0.1);
+}
+
+/* --------------------------------------------------------------------------
+   38. PROVIDER STAT CARDS
+   -------------------------------------------------------------------------- */
+.provider-stat-card {
+  background: #FFFFFF !important;
+  border: 1.5px solid #EEF2F7 !important;
+  border-radius: 14px !important;
+  padding: 1.25rem !important;
+  box-shadow: var(--shadow-card) !important;
+  transition: box-shadow 0.2s ease, transform 0.2s ease !important;
+}
+
+.provider-stat-card:hover {
+  box-shadow: var(--shadow-card-hover) !important;
+  transform: translateY(-2px) !important;
+}
+
+.stat-icon-box {
+  width: 48px !important;
+  height: 48px !important;
+  border-radius: 12px !important;
+}
+
+/* --------------------------------------------------------------------------
+   39. ADMIN DASHBOARD TABLE ACTIONS
+   -------------------------------------------------------------------------- */
+.admin-action-btn {
+  padding: 0.3rem 0.7rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  border-radius: 8px;
+  border: none;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+/* --------------------------------------------------------------------------
+   40. GLOBAL PAGE ENTRY ANIMATION
+   -------------------------------------------------------------------------- */
+main#mainContent {
+  animation: contentSlideIn 0.3s cubic-bezier(0.16,1,0.3,1) !important;
+}
+
+@keyframes contentSlideIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* --------------------------------------------------------------------------
+   41. DOCTOR DETAILS PAGE
+   -------------------------------------------------------------------------- */
+.doctor-profile-hero {
+  background: linear-gradient(135deg, #FFFFFF 0%, #F0FAF9 55%, #EFF6FF 100%);
+  border-bottom: 1px solid #EEF2F7;
+  padding: 2.5rem 0;
+}
+
+.doctor-profile-avatar {
+  width: 100px;
+  height: 100px;
+  border-radius: 50%;
+  border: 3px solid rgba(8,127,140,0.2);
+  box-shadow: 0 8px 24px rgba(8,99,108,0.15);
+  object-fit: cover;
+}
+
+.doctor-profile-badge-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+/* --------------------------------------------------------------------------
+   42. MAP CONTAINER
+   -------------------------------------------------------------------------- */
+#homepageMap,
+#healthcareMap,
+#doctorClinicMap {
+  border-radius: 14px !important;
+}
+
+.map-card-container,
+.card.overflow-hidden {
+  border-radius: 16px !important;
+  border: 1.5px solid #EEF2F7 !important;
+  box-shadow: var(--shadow-card) !important;
+}
+
+/* --------------------------------------------------------------------------
+   43. HERO ASSISTANT LINK
+   -------------------------------------------------------------------------- */
+.hero-assistant-link {
+  background: linear-gradient(135deg, rgba(8,127,140,0.08), rgba(37,99,235,0.07)) !important;
+  color: var(--primary) !important;
+  border-color: rgba(8,127,140,0.2) !important;
+  font-weight: 700 !important;
+}
+
+.hero-assistant-link:hover {
+  background: var(--gradient-brand) !important;
+  color: #FFFFFF !important;
+}
+
+/* --------------------------------------------------------------------------
+   44. MEDICINE FILTER — premium chips
+   -------------------------------------------------------------------------- */
+.med-filter-chip {
+  padding: 0.4rem 0.9rem !important;
+  border-radius: 9999px !important;
+  background: #FFFFFF !important;
+  border: 1.5px solid #E2E8F0 !important;
+  font-size: 0.82rem !important;
+  font-weight: 600 !important;
+  color: #374151 !important;
+  transition: all 0.18s ease !important;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.04) !important;
+}
+
+.med-filter-chip:hover,
+.med-filter-chip.active {
+  background: var(--gradient-brand) !important;
+  color: #FFFFFF !important;
+  border-color: transparent !important;
+  box-shadow: 0 4px 10px rgba(8,99,108,0.2) !important;
+  transform: translateY(-1px) !important;
+}
+
+/* --------------------------------------------------------------------------
+   45. SECTION INTRO / ABOUT PAGE
+   -------------------------------------------------------------------------- */
+.about-feature-card {
+  background: #FFFFFF;
+  border: 1.5px solid #EEF2F7;
+  border-radius: 16px;
+  padding: 1.5rem;
+  box-shadow: var(--shadow-card);
+  transition: all 0.22s ease;
+}
+
+.about-feature-card:hover {
+  border-color: rgba(8,127,140,0.22);
+  box-shadow: var(--shadow-card-hover);
+  transform: translateY(-2px);
+}
+
+/* --------------------------------------------------------------------------
+   46. BADGE VARIANTS FOR STATUS
+   -------------------------------------------------------------------------- */
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.25rem 0.65rem;
+  border-radius: 9999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.status-confirmed { background: #ECFDF5; color: #065F46; border: 1px solid rgba(5,150,105,0.2); }
+.status-pending   { background: #FEF3C7; color: #92400E; border: 1px solid rgba(245,158,11,0.2); }
+.status-completed { background: #EFF6FF; color: #1D4ED8; border: 1px solid rgba(37,99,235,0.2); }
+.status-cancelled { background: #FEF2F2; color: #991B1B; border: 1px solid rgba(239,68,68,0.2); }
+
+/* --------------------------------------------------------------------------
+   47. PAGE HEADER BREADCRUMB
+   -------------------------------------------------------------------------- */
+.breadcrumb-item {
+  font-size: 0.82rem;
+  color: #64748B;
+}
+
+.breadcrumb-item a {
+  color: var(--primary) !important;
+  text-decoration: none !important;
+}
+
+.breadcrumb-item.active {
+  color: #0F172A;
+  font-weight: 600;
+}
+
+.breadcrumb-item + .breadcrumb-item::before {
+  color: #94A3B8;
+}
+
+/* --------------------------------------------------------------------------
+   48. INPUT PLACEHOLDER
+   -------------------------------------------------------------------------- */
+::placeholder {
+  color: #9CA3AF !important;
+  font-weight: 400 !important;
+}
+
+/* --------------------------------------------------------------------------
+   49. FOCUS VISIBLE GLOBAL
+   -------------------------------------------------------------------------- */
+:focus-visible {
+  outline: 2px solid var(--primary) !important;
+  outline-offset: 2px !important;
+}
+
+button:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* --------------------------------------------------------------------------
+   50. RESPONSIVE ADJUSTMENTS
+   -------------------------------------------------------------------------- */
+@media (max-width: 991.98px) {
+  :root {
+    --section-gap: 3.5rem;
+    --card-padding: 1.25rem;
+  }
+
+  .welcome-banner {
+    padding: 1.5rem !important;
+  }
+
+  .auth-card {
+    padding: 2rem 1.5rem !important;
+  }
+
+  .stats-counter-item {
+    min-width: 110px;
+    padding: 1rem 0.75rem;
+  }
+}
+
+@media (max-width: 767.98px) {
+  :root {
+    --section-gap: 2.5rem;
+  }
+
+  .section-title {
+    font-size: 1.35rem !important;
+  }
+
+  .stat-value {
+    font-size: 1.5rem !important;
+  }
+
+  .doctor-profile-avatar {
+    width: 80px;
+    height: 80px;
+  }
+
+  .stats-counter-row {
+    border-radius: 12px;
+  }
+}

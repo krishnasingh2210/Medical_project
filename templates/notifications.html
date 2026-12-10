@@ -4,60 +4,52 @@
 
 {% block content %}
 <div class="container py-4">
+  <!-- Page Header -->
   <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
     <div>
-      <h1 class="h2 fw-bold mb-1"><i class="bi bi-bell-fill text-primary"></i> Notification Center</h1>
-      <p class="text-muted mb-0" style="font-size: 0.9rem;">
-        Real-time alerts for quick-commerce medicine orders, prescription verifications, and clinical appointments.
-      </p>
+      <span class="section-eyebrow"><i class="bi bi-bell-fill"></i> Notification Center</span>
+      <h1 class="section-title mb-0">Notifications &amp; Alerts</h1>
+      <p class="text-muted mb-0" style="font-size:0.875rem;">Real-time alerts for medicine orders, prescription verifications and appointments.</p>
     </div>
     <div class="d-flex align-items-center gap-2">
-      <a href="{{ url_for('dashboard') }}#notifications" class="btn btn-outline-primary btn-sm">
-        <i class="bi bi-whatsapp me-1"></i> WhatsApp &amp; SMS Settings
+      <a href="{{ url_for('dashboard') }}#notifications" class="btn btn-outline-teal btn-sm">
+        <i class="bi bi-whatsapp me-1"></i> Alert Settings
       </a>
-      <span class="badge bg-light text-dark border px-3 py-2 fw-semibold">
-        {{ notifications|length }} Total Notification{% if notifications|length != 1 %}s{% endif %}
+      <span class="badge px-3 py-2 fw-semibold" style="background:#EEF2F7;color:#374151;border-radius:9999px;font-size:0.78rem;">
+        {{ notifications|length }} notification{% if notifications|length != 1 %}s{% endif %}
       </span>
     </div>
   </div>
 
   {% if notifications %}
-  <div class="row g-3">
+  <div class="saas-card overflow-hidden">
     {% for notif in notifications %}
-    <div class="col-12">
-      <div class="card shadow-sm border rounded-3 p-3 transition-card">
-        <div class="d-flex align-items-start gap-3">
-          <div class="p-2 rounded-circle d-flex align-items-center justify-content-center {% if notif.category == 'order' %}bg-primary-subtle text-primary{% elif notif.category == 'prescription' %}bg-warning-subtle text-warning{% elif notif.category == 'lab' %}bg-info-subtle text-info{% else %}bg-success-subtle text-success{% endif %}" style="width: 44px; height: 44px; flex-shrink: 0;">
-            <i class="bi {% if notif.category == 'order' %}bi-bag-check-fill{% elif notif.category == 'prescription' %}bi-file-earmark-medical-fill{% elif notif.category == 'lab' %}bi-clipboard2-pulse-fill{% else %}bi-calendar-check-fill{% endif %} fs-5"></i>
-          </div>
+    <div class="notification-item {% if not notif.is_read %}unread{% endif %}">
+      <div class="notification-icon {% if notif.category == 'order' %}bg-primary-subtle text-primary{% elif notif.category == 'prescription' %}bg-warning-subtle text-warning{% elif notif.category == 'lab' %}bg-info-subtle text-info{% else %}bg-success-subtle text-success{% endif %}">
+        <i class="bi {% if notif.category == 'order' %}bi-bag-check-fill{% elif notif.category == 'prescription' %}bi-file-earmark-medical-fill{% elif notif.category == 'lab' %}bi-clipboard2-pulse-fill{% else %}bi-calendar-check-fill{% endif %}"></i>
+      </div>
 
-          <div class="flex-grow-1">
-            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-1">
-              <h5 class="fw-bold mb-0 text-dark" style="font-size: 1rem;">{{ notif.title }}</h5>
-              <span class="text-muted" style="font-size: 0.8rem;">
-                <i class="bi bi-clock"></i> {{ notif.created_at.strftime('%d %b %Y, %I:%M %p') }}
-              </span>
-            </div>
-
-            <p class="text-secondary mb-2" style="font-size: 0.9rem;">
-              {{ notif.message }}
-            </p>
-
-            {% if notif.link_url %}
-            <a href="{{ notif.link_url }}" class="btn btn-outline-teal btn-sm">
-              View Details <i class="bi bi-arrow-right ms-1"></i>
-            </a>
-            {% endif %}
-          </div>
+      <div class="flex-grow-1">
+        <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-1">
+          <span class="fw-bold text-dark" style="font-size:0.9rem;">{{ notif.title }}</span>
+          <span class="text-muted" style="font-size:0.76rem;white-space:nowrap;">
+            <i class="bi bi-clock me-1"></i>{{ notif.created_at.strftime('%d %b, %I:%M %p') }}
+          </span>
         </div>
+        <p class="text-secondary mb-2" style="font-size:0.875rem;line-height:1.55;">{{ notif.message }}</p>
+        {% if notif.link_url %}
+          <a href="{{ notif.link_url }}" class="btn btn-outline-teal btn-sm py-1">View Details <i class="bi bi-arrow-right ms-1"></i></a>
+        {% endif %}
       </div>
     </div>
     {% endfor %}
   </div>
   {% else %}
-  <div class="text-center py-5 bg-white rounded border">
-    <i class="bi bi-bell-slash fs-1 text-muted"></i>
-    <h4 class="mt-3 text-dark">No Notifications</h4>
+  <div class="text-center py-5 saas-card">
+    <div style="width:64px;height:64px;border-radius:16px;background:#EEF2F7;display:inline-flex;align-items:center;justify-content:center;margin-bottom:1rem;">
+      <i class="bi bi-bell-slash" style="font-size:1.6rem;color:#94A3B8;"></i>
+    </div>
+    <h4 class="text-dark mb-2">No Notifications</h4>
     <p class="text-muted" style="font-size: 0.95rem;">You are all caught up! New order and booking updates will appear here.</p>
     <a href="{{ url_for('dashboard') }}" class="btn btn-primary-teal">Go to Dashboard</a>
   </div>

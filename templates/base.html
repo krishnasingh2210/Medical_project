@@ -35,30 +35,34 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
   <!-- MediNear 2.0 AI Ecosystem CSS -->
   <link rel="stylesheet" href="{{ url_for('static', filename='css/medinear_v2.css') }}">
+  <!-- MediNear Premium UI Enhancement -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/premium.css') }}">
   {% block extra_css %}{% endblock %}
 </head>
 <body>
 
   <!-- Top Emergency Alert & Location Utility Strip -->
-  <div class="top-utility-bar text-white py-1 px-3">
-    <div class="container d-flex justify-content-between align-items-center flex-wrap gap-2">
-      <div class="d-flex align-items-center gap-2">
-        <button type="button" class="btn btn-danger btn-sm text-uppercase px-2 py-0 fw-bold border-0 trigger-sos-btn" id="topBarSosBtn" style="font-size: 0.72rem; letter-spacing: 0.5px;">
-          <i class="bi bi-broadcast me-1"></i> SOS Trigger
-        </button>
-        <span class="emergency-text small">
-          Ambulance: <a href="tel:108" class="text-warning fw-bold text-decoration-none">108</a>
-          <span class="mx-1 text-white-50">&bull;</span>
-          Helpline: <a href="tel:112" class="text-warning fw-bold text-decoration-none">112</a>
+  <div class="top-utility-bar text-white" style="background:#0C2340 !important;">
+    <div class="container d-flex justify-content-between align-items-center flex-wrap gap-2" style="padding-top:0.4rem;padding-bottom:0.4rem;">
+      <div class="d-flex align-items-center gap-3">
+        <span class="small d-flex align-items-center gap-1">
+          <span class="d-inline-block" style="width:7px;height:7px;border-radius:50%;background:#EF4444;box-shadow:0 0 6px rgba(239,68,68,0.6);"></span>
+          <span class="text-white-50">Emergency:</span>
+          <a href="tel:108" class="fw-bold text-warning text-decoration-none ms-1">Ambulance 108</a>
+          <span class="text-white-50 mx-1">&bull;</span>
+          <a href="tel:112" class="fw-bold text-warning text-decoration-none">Helpline 112</a>
+        </span>
+        <span class="d-none d-md-flex align-items-center gap-1 text-white-50 small">
+          <i data-lucide="shield-check" style="width:12px;height:12px;"></i>
+          <span>HIPAA/DISHA Compliant</span>
         </span>
       </div>
-      <div class="d-flex align-items-center gap-3 text-white-50 small">
-        <div class="top-location-btn d-flex align-items-center gap-1 text-white" style="cursor: pointer;" data-bs-toggle="modal" data-bs-target="#changeLocationModal" title="Change Location in Siliguri">
-          <i data-lucide="map-pin" class="text-danger"></i>
-          <span class="current-location-text fw-medium" style="font-size: 0.8rem;">Sevoke Road, Siliguri</span>
-          <span class="badge bg-white text-dark bg-opacity-25 ms-1" style="font-size: 0.65rem;">Change</span>
-        </div>
-        <span class="d-none d-lg-inline text-white-50"><i data-lucide="shield-check" class="text-success me-1"></i> 100% Verified Providers</span>
+      <div class="d-flex align-items-center gap-3">
+        <button type="button" class="top-location-btn d-flex align-items-center gap-1 text-white border-0" data-bs-toggle="modal" data-bs-target="#changeLocationModal" title="Change location in Siliguri" style="background:rgba(255,255,255,0.08);border-radius:9999px;padding:0.22rem 0.65rem;font-size:0.78rem;cursor:pointer;transition:background 0.15s ease;">
+          <i data-lucide="map-pin" style="width:12px;height:12px;" class="text-red-400"></i>
+          <span class="current-location-text fw-medium">Sevoke Road, Siliguri</span>
+          <span class="ms-1 text-white-50" style="font-size:0.65rem;">▾</span>
+        </button>
       </div>
     </div>
   </div>
@@ -71,14 +75,16 @@
         <img src="{{ url_for('static', filename='images/logo.svg') }}" alt="MediNear AI Logo" height="38">
       </a>
 
-      <!-- Universal Quick Search Bar (Desktop / Tablet) -->
-      <div class="universal-search-wrapper position-relative me-3 d-none d-md-block" style="min-width: 220px; max-width: 280px; flex-grow: 1;">
-        <div class="input-group input-group-sm search-pill-group">
-          <span class="input-group-text bg-transparent border-0 text-muted ps-3"><i class="bi bi-search"></i></span>
-          <input type="text" id="globalUniversalSearchInput" class="form-control border-0 ps-1 pe-3" placeholder="Search medicines, doctors, labs..." autocomplete="off">
+      {% if active_page != 'home' %}
+        <!-- Universal search is useful within service pages; the home hero is the primary search. -->
+        <div class="universal-search-wrapper position-relative me-3 d-none d-md-block" style="min-width: 220px; max-width: 280px; flex-grow: 1;">
+          <div class="input-group input-group-sm search-pill-group">
+            <span class="input-group-text bg-transparent border-0 text-muted ps-3"><i class="bi bi-search"></i></span>
+            <input type="text" id="globalUniversalSearchInput" class="form-control border-0 ps-1 pe-3" placeholder="Search medicines, doctors, labs..." autocomplete="off">
+          </div>
+          <div id="universalSearchResultsDropdown" class="universal-search-dropdown shadow-lg rounded-3 bg-white border position-absolute w-100 mt-1 d-none" style="z-index: 1050; max-height: 400px; overflow-y: auto;"></div>
         </div>
-        <div id="universalSearchResultsDropdown" class="universal-search-dropdown shadow-lg rounded-3 bg-white border position-absolute w-100 mt-1 d-none" style="z-index: 1050; max-height: 400px; overflow-y: auto;"></div>
-      </div>
+      {% endif %}
 
       <!-- Mobile Right Controls (Cart, Bell, Hamburger Toggler) -->
       <div class="d-flex align-items-center gap-2 d-xl-none ms-auto">
@@ -96,76 +102,42 @@
       </div>
 
       <div class="collapse navbar-collapse" id="navbarContent">
-        <!-- Mobile Search Row (< md screens) -->
-        <div class="d-md-none my-3 position-relative">
-          <div class="input-group input-group-sm search-pill-group">
-            <span class="input-group-text bg-transparent border-0 text-muted ps-3"><i class="bi bi-search"></i></span>
-            <input type="text" id="mobileGlobalSearchInput" class="form-control border-0 ps-1 pe-3" placeholder="Search medicines, doctors, labs..." autocomplete="off">
+        {% if active_page != 'home' %}
+          <!-- Mobile universal search -->
+          <div class="d-md-none my-3 position-relative">
+            <div class="input-group input-group-sm search-pill-group">
+              <span class="input-group-text bg-transparent border-0 text-muted ps-3"><i class="bi bi-search"></i></span>
+              <input type="text" id="mobileGlobalSearchInput" class="form-control border-0 ps-1 pe-3" placeholder="Search medicines, doctors, labs..." autocomplete="off">
+            </div>
+            <div id="mobileSearchResultsDropdown" class="universal-search-dropdown shadow-lg rounded-3 bg-white border position-absolute w-100 mt-1 d-none" style="z-index: 1050; max-height: 350px; overflow-y: auto;"></div>
           </div>
-          <div id="mobileSearchResultsDropdown" class="universal-search-dropdown shadow-lg rounded-3 bg-white border position-absolute w-100 mt-1 d-none" style="z-index: 1050; max-height: 350px; overflow-y: auto;"></div>
-        </div>
+        {% endif %}
 
-        <!-- Center Nav Items -->
+        <!-- Primary destinations; the logo returns home. -->
         <ul class="navbar-nav mx-auto mb-2 mb-xl-0 align-items-xl-center gap-xl-1">
           <li class="nav-item">
-            <a class="nav-link {% if active_page == 'home' %}active{% endif %}" href="{{ url_for('index') }}">
-              <i data-lucide="home" class="me-1"></i> Home
-            </a>
-          </li>
-          <li class="nav-item">
             <a class="nav-link {% if active_page == 'medicines' %}active{% endif %}" href="{{ url_for('medicines') }}">
-              <i data-lucide="pill" class="text-success me-1"></i> Medicines
+              <i data-lucide="pill" class="me-1" aria-hidden="true"></i> Medicines
             </a>
           </li>
           <li class="nav-item">
             <a class="nav-link {% if active_page == 'doctors' %}active{% endif %}" href="{{ url_for('doctors') }}">
-              <i data-lucide="stethoscope" class="text-primary me-1"></i> Doctors
+              <i data-lucide="stethoscope" class="me-1" aria-hidden="true"></i> Find doctors
             </a>
           </li>
-          <li class="nav-item">
-            <a class="nav-link {% if active_page == 'lab_tests' %}active{% endif %}" href="{{ url_for('lab_tests') }}">
-              <i data-lucide="flask-conical" class="text-info me-1"></i> Lab Tests
-            </a>
-          </li>
-          <!-- Explore Dropdown (Hospitals, Pharmacies, AI Triage) -->
           <li class="nav-item dropdown">
-            <a class="nav-link dropdown-toggle {% if active_page in ['hospitals', 'pharmacies', 'ai_assistant'] %}active{% endif %}" href="#" id="navExploreDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-              <i data-lucide="layout-grid" class="text-secondary me-1"></i> Explore
+            <a class="nav-link dropdown-toggle {% if active_page in ['hospitals', 'pharmacies', 'ai_assistant', 'lab_tests'] %}active{% endif %}" href="#" id="navExploreDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+              More care options
             </a>
             <ul class="dropdown-menu shadow-lg border-0 rounded-3 mt-1" aria-labelledby="navExploreDropdown">
-              <li><a class="dropdown-item py-2 fw-medium" href="{{ url_for('hospitals') }}"><i class="bi bi-hospital text-danger me-2"></i> Hospitals &amp; Clinics</a></li>
-              <li><a class="dropdown-item py-2 fw-medium" href="{{ url_for('pharmacies') }}"><i class="bi bi-shop text-success me-2"></i> Partner Pharmacies</a></li>
-              <li><hr class="dropdown-divider my-1"></li>
-              <li><a class="dropdown-item py-2 fw-medium" href="{{ url_for('ai_assistant') }}"><i class="bi bi-stars text-primary me-2"></i> AI Symptom Triage</a></li>
+              <li><a class="dropdown-item py-2 fw-medium" href="{{ url_for('lab_tests') }}">Lab tests</a></li>
+              <li><a class="dropdown-item py-2 fw-medium" href="{{ url_for('hospitals') }}">Hospitals &amp; clinics</a></li>
+              <li><a class="dropdown-item py-2 fw-medium" href="{{ url_for('pharmacies') }}">Pharmacies</a></li>
+              <li><a class="dropdown-item py-2 fw-medium" href="{{ url_for('ai_assistant') }}">Ask the health assistant</a></li>
             </ul>
           </li>
-          <!-- MY HEALTH HUB (Highlighted AI Ecosystem Pill) -->
-          <li class="nav-item dropdown ms-xl-1">
-            <a class="nav-link dropdown-toggle health-hub-nav-pill {% if active_page in ['health_hub', 'prescriptions', 'timeline', 'wellness'] %}active{% endif %}" href="{{ url_for('health_hub_view') }}" id="navHealthHubDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-              <i class="bi bi-heart-pulse-fill text-danger me-1"></i>
-              <span>My Health Hub</span>
-              <span class="badge bg-danger rounded-pill ms-1" style="font-size: 0.65rem;">AI 2.0</span>
-            </a>
-            <ul class="dropdown-menu dropdown-menu-end shadow-lg border-0 rounded-4 mt-2 p-2 health-hub-dropdown-menu" aria-labelledby="navHealthHubDropdown">
-              <li class="px-3 py-2 border-bottom bg-light rounded-top-3 mb-1">
-                <div class="fw-bold text-dark d-flex align-items-center justify-content-between">
-                  <span>AI Healthcare Ecosystem</span>
-                  <span class="badge bg-primary-subtle text-primary border border-primary-subtle" style="font-size: 0.7rem;">MediNear 2.0</span>
-                </div>
-                <small class="text-muted" style="font-size: 0.78rem;">Smart clinical companion &amp; telehealth</small>
-              </li>
-              <li><a class="dropdown-item py-2 fw-semibold rounded-2" href="{{ url_for('prescription_scanner_view') }}"><i class="bi bi-file-earmark-medical text-primary me-2"></i> AI Prescription Scanner</a></li>
-              <li><a class="dropdown-item py-2 fw-semibold rounded-2" href="{{ url_for('health_timeline_view') }}"><i class="bi bi-clock-history text-info me-2"></i> Smart Health Timeline</a></li>
-              <li><a class="dropdown-item py-2 fw-semibold rounded-2" href="{{ url_for('wellness_view') }}"><i class="bi bi-heart-pulse text-success me-2"></i> Preventive Wellness</a></li>
-              <li><hr class="dropdown-divider my-1"></li>
-              <li><a class="dropdown-item py-2 fw-semibold rounded-2" href="{{ url_for('health_hub_view', tab='companion') }}"><i class="bi bi-robot text-primary me-2"></i> 1. My Health AI Companion</a></li>
-              <li><a class="dropdown-item py-2 fw-semibold rounded-2" href="{{ url_for('health_hub_view', tab='reports') }}"><i class="bi bi-file-earmark-medical text-info me-2"></i> 2. Medical Report Analyzer</a></li>
-              <li><a class="dropdown-item py-2 fw-semibold rounded-2" href="{{ url_for('health_hub_view', tab='family') }}"><i class="bi bi-people text-success me-2"></i> 3. Family Health Management</a></li>
-              <li><a class="dropdown-item py-2 fw-semibold rounded-2" href="{{ url_for('health_hub_view', tab='reminders') }}"><i class="bi bi-alarm text-warning me-2"></i> 4. Smart Medicine Tracker</a></li>
-              <li><a class="dropdown-item py-2 fw-semibold rounded-2" href="{{ url_for('health_hub_view', tab='consultations') }}"><i class="bi bi-camera-video text-danger me-2"></i> 5. Video Consultation Room</a></li>
-              <li><hr class="dropdown-divider my-1"></li>
-              <li><a class="dropdown-item py-2 fw-semibold rounded-2" href="{{ url_for('health_hub_view', tab='history') }}"><i class="bi bi-clock-history text-secondary me-2"></i> 6. Longitudinal Health History</a></li>
-            </ul>
+          <li class="nav-item">
+            <a class="nav-link {% if active_page in ['health_hub', 'prescriptions', 'timeline', 'wellness'] %}active{% endif %}" href="{{ url_for('health_hub_view') }}">My Health</a>
           </li>
         </ul>
 
@@ -213,14 +185,9 @@
                     {{ current_user.role.replace('_', ' ') }}
                   </span>
                 </li>
-                <li><a class="dropdown-item py-2 fw-medium rounded-2" href="{{ url_for('health_hub_view') }}"><i class="bi bi-heart-pulse-fill text-danger me-2"></i> My Health Hub</a></li>
-                <li><a class="dropdown-item py-2 fw-medium rounded-2" href="{{ url_for('prescription_scanner_view') }}"><i class="bi bi-file-earmark-medical text-primary me-2"></i> Prescription Scanner</a></li>
-                <li><a class="dropdown-item py-2 fw-medium rounded-2" href="{{ url_for('health_timeline_view') }}"><i class="bi bi-clock-history text-info me-2"></i> Smart Health Timeline</a></li>
-                <li><a class="dropdown-item py-2 fw-medium rounded-2" href="{{ url_for('wellness_view') }}"><i class="bi bi-heart-pulse text-success me-2"></i> Preventive Wellness</a></li>
-                <li><a class="dropdown-item py-2 fw-medium rounded-2" href="{{ url_for('dashboard') }}"><i class="bi bi-speedometer2 text-secondary me-2"></i> Patient Dashboard</a></li>
-                <li><a class="dropdown-item py-2 fw-medium rounded-2" href="{{ url_for('dashboard') }}#appointmentsList"><i class="bi bi-calendar2-check text-success me-2"></i> Appointments</a></li>
-                <li><a class="dropdown-item py-2 fw-medium rounded-2" href="{{ url_for('prescriptions_view') }}"><i class="bi bi-file-earmark-medical text-info me-2"></i> My Prescriptions</a></li>
-                <li><a class="dropdown-item py-2 fw-medium rounded-2" href="{{ url_for('orders_list') }}"><i class="bi bi-bag-check text-warning me-2"></i> Medicine Orders</a></li>
+                <li><a class="dropdown-item py-2 fw-medium rounded-2" href="{{ url_for('health_hub_view') }}">My health hub</a></li>
+                <li><a class="dropdown-item py-2 fw-medium rounded-2" href="{{ url_for('dashboard') }}#appointmentsList">Appointments</a></li>
+                <li><a class="dropdown-item py-2 fw-medium rounded-2" href="{{ url_for('orders_list') }}">Medicine orders</a></li>
                 
                 {% if current_user.role == 'admin' %}
                   <li><hr class="dropdown-divider my-1"></li>
@@ -279,69 +246,81 @@
       <div class="row g-4">
         <div class="col-lg-4 col-md-6">
           <div class="d-flex align-items-center gap-2 mb-3">
-            <img src="{{ url_for('static', filename='images/logo.svg') }}" alt="MediNear AI Logo" style="filter: brightness(0) invert(1); height: 38px;">
+            <img src="{{ url_for('static', filename='images/logo.svg') }}" alt="MediNear AI Logo" style="filter: brightness(0) invert(1); height: 36px;">
           </div>
-          <p class="text-white-50 mb-3" style="font-size: 0.9rem;">
-            MediNear AI is an intelligent healthcare discovery platform connecting patients to verified doctors, 24/7 hospitals, diagnostics, and local pharmacies with AI-driven specialty triage.
+          <p class="mb-3" style="font-size: 0.875rem; color: #94A3B8; line-height: 1.65;">
+            MediNear AI is an intelligent healthcare discovery platform connecting patients to verified doctors, hospitals, diagnostics and pharmacies with AI-driven specialty triage.
           </p>
-          <div class="d-flex gap-3 text-white-50 fs-5">
-            <a href="https://twitter.com" target="_blank" rel="noopener" class="text-white-50" aria-label="Twitter"><i class="bi bi-twitter-x"></i></a>
-            <a href="https://linkedin.com" target="_blank" rel="noopener" class="text-white-50" aria-label="LinkedIn"><i class="bi bi-linkedin"></i></a>
-            <a href="https://github.com" target="_blank" rel="noopener" class="text-white-50" aria-label="GitHub"><i class="bi bi-github"></i></a>
+          <div class="d-flex gap-2 mt-3">
+            <a href="https://twitter.com" target="_blank" rel="noopener" class="d-flex align-items-center justify-content-center" style="width:36px;height:36px;border-radius:10px;background:rgba(255,255,255,0.08);color:#94A3B8;text-decoration:none;transition:background 0.15s ease;" aria-label="Twitter"><i class="bi bi-twitter-x" style="font-size:0.9rem;"></i></a>
+            <a href="https://linkedin.com" target="_blank" rel="noopener" class="d-flex align-items-center justify-content-center" style="width:36px;height:36px;border-radius:10px;background:rgba(255,255,255,0.08);color:#94A3B8;text-decoration:none;transition:background 0.15s ease;" aria-label="LinkedIn"><i class="bi bi-linkedin" style="font-size:0.9rem;"></i></a>
+            <a href="https://github.com" target="_blank" rel="noopener" class="d-flex align-items-center justify-content-center" style="width:36px;height:36px;border-radius:10px;background:rgba(255,255,255,0.08);color:#94A3B8;text-decoration:none;transition:background 0.15s ease;" aria-label="GitHub"><i class="bi bi-github" style="font-size:0.9rem;"></i></a>
           </div>
         </div>
 
         <div class="col-lg-2 col-md-6 col-6">
-          <h5>Healthcare</h5>
-          <ul class="list-unstyled">
-            <li><a href="{{ url_for('doctors') }}">Find Doctors</a></li>
-            <li><a href="{{ url_for('hospitals') }}">24/7 Hospitals</a></li>
-            <li><a href="{{ url_for('pharmacies') }}">Nearby Pharmacies</a></li>
-            <li><a href="{{ url_for('ai_assistant') }}">AI Specialty Triage</a></li>
-            <li><a href="{{ url_for('doctors') }}?specialty=General+Physician">General Physicians</a></li>
+          <h5 class="mb-3" style="font-size:0.8rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:#E2E8F0;">Healthcare</h5>
+          <ul class="list-unstyled mb-0" style="font-size:0.875rem;">
+            <li class="mb-2"><a href="{{ url_for('doctors') }}" style="color:#94A3B8;text-decoration:none;transition:color 0.15s ease;">Find Doctors</a></li>
+            <li class="mb-2"><a href="{{ url_for('hospitals') }}" style="color:#94A3B8;text-decoration:none;transition:color 0.15s ease;">24/7 Hospitals</a></li>
+            <li class="mb-2"><a href="{{ url_for('pharmacies') }}" style="color:#94A3B8;text-decoration:none;transition:color 0.15s ease;">Nearby Pharmacies</a></li>
+            <li class="mb-2"><a href="{{ url_for('lab_tests') }}" style="color:#94A3B8;text-decoration:none;transition:color 0.15s ease;">Lab Tests</a></li>
+            <li class="mb-2"><a href="{{ url_for('ai_assistant') }}" style="color:#94A3B8;text-decoration:none;transition:color 0.15s ease;">AI Health Assistant</a></li>
           </ul>
         </div>
 
         <div class="col-lg-3 col-md-6 col-6">
-          <h5>Patient Portal</h5>
-          <ul class="list-unstyled">
-            <li><a href="{{ url_for('dashboard') }}">My Appointments</a></li>
-            <li><a href="{{ url_for('login') }}">Patient Login</a></li>
-            <li><a href="{{ url_for('register') }}">Create Account</a></li>
-            <li><a href="{{ url_for('admin') }}">Healthcare Admin</a></li>
-            <li><a href="tel:108" class="text-warning"><i class="bi bi-telephone-fill"></i> Emergency Helpline (108)</a></li>
+          <h5 class="mb-3" style="font-size:0.8rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:#E2E8F0;">Patient Portal</h5>
+          <ul class="list-unstyled mb-0" style="font-size:0.875rem;">
+            <li class="mb-2"><a href="{{ url_for('dashboard') }}" style="color:#94A3B8;text-decoration:none;transition:color 0.15s ease;">My Appointments</a></li>
+            <li class="mb-2"><a href="{{ url_for('health_hub_view') }}" style="color:#94A3B8;text-decoration:none;transition:color 0.15s ease;">Health Hub</a></li>
+            <li class="mb-2"><a href="{{ url_for('orders_list') }}" style="color:#94A3B8;text-decoration:none;transition:color 0.15s ease;">Medicine Orders</a></li>
+            <li class="mb-2"><a href="{{ url_for('login') }}" style="color:#94A3B8;text-decoration:none;transition:color 0.15s ease;">Patient Login</a></li>
+            <li class="mb-2"><a href="{{ url_for('register') }}" style="color:#94A3B8;text-decoration:none;transition:color 0.15s ease;">Create Account</a></li>
           </ul>
         </div>
 
         <div class="col-lg-3 col-md-6">
-          <h5>Academic & Startup Project</h5>
-          <p class="text-white-50 mb-2" style="font-size: 0.85rem;">
-            Designed for BTech CSE (AI/ML) Major Project &amp; Digital Health Startup Prototype.
-          </p>
-          <div class="p-2 rounded bg-white bg-opacity-10 border border-white border-opacity-10 text-white-50" style="font-size: 0.78rem;">
-            <i class="bi bi-shield-lock-fill text-success"></i> Strict HIPAA/DISHA guidelines compliant design. Zero fake persistence in unverified demo mode.
+          <h5 class="mb-3" style="font-size:0.8rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:#E2E8F0;">About</h5>
+          <ul class="list-unstyled mb-0" style="font-size:0.875rem;">
+            <li class="mb-2"><a href="{{ url_for('about') }}" style="color:#94A3B8;text-decoration:none;transition:color 0.15s ease;">About Project</a></li>
+            <li class="mb-2"><a href="{{ url_for('contact') }}" style="color:#94A3B8;text-decoration:none;transition:color 0.15s ease;">Contact Us</a></li>
+            <li class="mb-2"><a href="{{ url_for('privacy') }}" style="color:#94A3B8;text-decoration:none;transition:color 0.15s ease;">Privacy Policy</a></li>
+            <li class="mb-2"><a href="{{ url_for('disclaimer') }}" style="color:#94A3B8;text-decoration:none;transition:color 0.15s ease;">Medical Disclaimer</a></li>
+          </ul>
+
+          <!-- Emergency CTA in footer -->
+          <div class="mt-4 p-3" style="background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.2);border-radius:12px;">
+            <div class="d-flex align-items-center gap-2 mb-1">
+              <i class="bi bi-telephone-fill" style="color:#EF4444;font-size:0.9rem;"></i>
+              <span style="color:#FCA5A5;font-size:0.78rem;font-weight:700;">24/7 Emergency</span>
+            </div>
+            <div class="d-flex gap-2">
+              <a href="tel:108" class="btn btn-sm fw-bold" style="background:#EF4444;color:#fff;border-radius:8px;padding:0.3rem 0.75rem;font-size:0.8rem;">108</a>
+              <a href="tel:112" class="btn btn-sm fw-bold" style="background:rgba(255,255,255,0.1);color:#E2E8F0;border-radius:8px;padding:0.3rem 0.75rem;font-size:0.8rem;">112</a>
+            </div>
           </div>
         </div>
       </div>
 
       <!-- Prominent Medical Disclaimer Banner -->
-      <div class="footer-disclaimer-box">
+      <div class="footer-disclaimer-box mt-4">
         <div class="d-flex align-items-start gap-2">
           <i class="bi bi-exclamation-triangle-fill text-warning fs-5 flex-shrink-0 mt-1"></i>
-          <div>
-            <strong>Medical Disclaimer &amp; Verification Notice:</strong>
-            MediNear AI is an informational discovery and navigation directory. It does NOT provide formal medical advice, medical diagnoses, or prescriptions. In the event of acute symptoms, chest discomfort, shortness of breath, or trauma, contact emergency medical response immediately (Call 108 or 112). Consultation fees, availability, and pharmacy inventory are subject to clinic confirmation.
+          <div style="font-size:0.8rem;color:#CBD5E1;line-height:1.6;">
+            <strong style="color:#E2E8F0;">Medical Disclaimer:</strong>
+            MediNear AI is an informational discovery and navigation directory. It does not provide formal medical advice, diagnoses, or prescriptions. For acute symptoms, chest discomfort, or trauma, contact emergency medical response immediately (108 or 112). Consultation fees, availability and pharmacy inventory are subject to clinic confirmation.
           </div>
         </div>
       </div>
 
-      <div class="d-flex flex-column flex-sm-row justify-content-between align-items-center pt-4 mt-4 border-top border-secondary border-opacity-25 text-white-50" style="font-size: 0.82rem;">
-        <div>&copy; 2026 MediNear AI. All rights reserved.</div>
-        <div class="d-flex gap-3 mt-2 mt-sm-0">
-          <a href="{{ url_for('privacy') }}" class="text-white-50">Privacy Policy</a>
-          <a href="{{ url_for('disclaimer') }}" class="text-white-50">Medical Disclaimer</a>
-          <a href="{{ url_for('about') }}" class="text-white-50">About Project</a>
-          <a href="{{ url_for('contact') }}" class="text-white-50">Contact Us</a>
+      <div class="d-flex flex-column flex-sm-row justify-content-between align-items-center pt-4 mt-4" style="border-top:1px solid rgba(255,255,255,0.08);font-size:0.78rem;color:#64748B;">
+        <div>&copy; 2026 MediNear AI. All rights reserved. &bull; BTech CSE (AI/ML) Major Project</div>
+        <div class="d-flex gap-3 mt-2 mt-sm-0 flex-wrap">
+          <a href="{{ url_for('privacy') }}" style="color:#64748B;text-decoration:none;">Privacy</a>
+          <a href="{{ url_for('disclaimer') }}" style="color:#64748B;text-decoration:none;">Disclaimer</a>
+          <a href="{{ url_for('about') }}" style="color:#64748B;text-decoration:none;">About</a>
+          <a href="{{ url_for('contact') }}" style="color:#64748B;text-decoration:none;">Contact</a>
         </div>
       </div>
     </div>
@@ -634,30 +613,6 @@
       </div>
     </div>
   </div>
-
-  <!-- Mobile Bottom Navigation Bar (Super App Convenience) -->
-  <nav class="mobile-bottom-nav d-lg-none" id="mobileBottomNav">
-    <a href="{{ url_for('index') }}" class="mobile-nav-item {% if active_page == 'home' %}active{% endif %}">
-      <i class="bi bi-house"></i>
-      <span>Home</span>
-    </a>
-    <a href="{{ url_for('medicines') }}" class="mobile-nav-item {% if active_page == 'medicines' %}active{% endif %}">
-      <i class="bi bi-capsule"></i>
-      <span>Medicines</span>
-    </a>
-    <a href="{{ url_for('doctors') }}" class="mobile-nav-item {% if active_page == 'doctors' %}active{% endif %}">
-      <i class="bi bi-heart-pulse"></i>
-      <span>Doctors</span>
-    </a>
-    <a href="{{ url_for('lab_tests') }}" class="mobile-nav-item {% if active_page == 'lab_tests' %}active{% endif %}">
-      <i class="bi bi-clipboard2-pulse"></i>
-      <span>Labs</span>
-    </a>
-    <a href="{{ url_for('dashboard') }}" class="mobile-nav-item {% if active_page == 'dashboard' %}active{% endif %}">
-      <i class="bi bi-person"></i>
-      <span>Account</span>
-    </a>
-  </nav>
 
   <script>
   document.addEventListener('DOMContentLoaded', () => {

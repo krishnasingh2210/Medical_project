@@ -5,8 +5,9 @@
 {% block content %}
 <div class="container py-4">
   <div class="mb-4">
-    <h1 class="h3 fw-bold mb-1">Checkout &amp; Order Confirmation</h1>
-    <p class="text-muted small mb-0">Complete your delivery address and payment verification.</p>
+    <span class="section-eyebrow"><i class="bi bi-bag-check"></i> Secure Checkout</span>
+    <h1 class="section-title mb-0">Checkout &amp; Order Confirmation</h1>
+    <p class="text-muted mb-0" style="font-size:0.875rem;">Complete your delivery address and payment to place your order.</p>
   </div>
 
   <div class="row g-4">
@@ -14,7 +15,7 @@
     <div class="col-lg-8">
       <form id="checkoutForm">
         <!-- 1. Delivery Address Card -->
-        <div class="card border shadow-sm rounded-4 p-4 mb-4">
+        <div class="saas-card p-4 mb-4">
           <div class="d-flex justify-content-between align-items-center mb-3">
             <h2 class="h5 fw-bold mb-0 d-flex align-items-center gap-2">
               <span class="badge bg-primary rounded-circle" style="width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center;">1</span>
@@ -101,7 +102,7 @@
         {% endif %}
 
         <!-- 3. Payment Method Card -->
-        <div class="card border shadow-sm rounded-4 p-4 mb-4">
+        <div class="saas-card p-4 mb-4">
           <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
             <h2 class="h5 fw-bold mb-0 d-flex align-items-center gap-2">
               <span class="badge bg-primary rounded-circle" style="width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center;">{% if cart.requires_prescription %}3{% else %}2{% endif %}</span>
@@ -154,7 +155,7 @@
 
     <!-- Right Column: Order Items & Fulfilment Breakdown -->
     <div class="col-lg-4">
-      <div class="card border shadow-sm rounded-4 p-4 sticky-top" style="top: 80px;">
+      <div class="saas-card p-4 sticky-top" style="top: 80px;">
         <h2 class="h5 fw-bold mb-3">Fulfilment Breakdown</h2>
 
         {% for p_id, p_data in pharmacy_groups.items() %}

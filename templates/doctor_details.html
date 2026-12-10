@@ -3,27 +3,31 @@
 {% block title %}{{ doctor.name }} — {{ doctor.specialty }} Profile | MediNear AI{% endblock %}
 
 {% block content %}
-<div class="container py-4">
-  <!-- Breadcrumb -->
-  <nav aria-label="breadcrumb" class="mb-4">
-    <ol class="breadcrumb" style="font-size: 0.88rem;">
-      <li class="breadcrumb-item"><a href="{{ url_for('index') }}">Home</a></li>
-      <li class="breadcrumb-item"><a href="{{ url_for('doctors') }}">Doctors</a></li>
-      <li class="breadcrumb-item"><a href="{{ url_for('doctors') }}?specialty={{ doctor.specialty }}">{{ doctor.specialty }}</a></li>
-      <li class="breadcrumb-item active" aria-current="page">{{ doctor.name }}</li>
-    </ol>
-  </nav>
+<div class="doctor-profile-hero">
+  <div class="container py-2">
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb" class="mb-3">
+      <ol class="breadcrumb mb-0">
+        <li class="breadcrumb-item"><a href="{{ url_for('index') }}">Home</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('doctors') }}">Doctors</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('doctors') }}?specialty={{ doctor.specialty }}">{{ doctor.specialty }}</a></li>
+        <li class="breadcrumb-item active" aria-current="page">{{ doctor.name }}</li>
+      </ol>
+    </nav>
+  </div>
+</div>
 
+<div class="container py-4">
   <div class="row g-4">
     <!-- Left Column: Doctor Profile & Clinic Info -->
     <div class="col-lg-8">
       <!-- Main Doctor Overview Card -->
-      <div class="medinear-card p-4 mb-4">
+      <div class="saas-card p-4 mb-4">
         <div class="d-flex flex-column flex-sm-row gap-4 align-items-start">
-          <div class="doctor-avatar-wrap" style="width: 100px; height: 100px;">
-            <img src="{{ doctor.avatar }}" alt="{{ doctor.name }}" class="w-100 h-100 rounded-circle border border-3 border-light shadow-sm">
+          <div class="doctor-avatar-wrap" style="width:100px;height:100px;flex-shrink:0;">
+            <img src="{{ doctor.avatar }}" alt="{{ doctor.name }}" class="doctor-profile-avatar">
             {% if doctor.available_today %}
-              <span class="online-indicator" title="Available Today" style="width: 18px; height: 18px; bottom: 4px; right: 4px;"></span>
+              <span class="online-indicator" title="Available Today" style="width:18px;height:18px;bottom:4px;right:4px;"></span>
             {% endif %}
           </div>
 
@@ -31,42 +35,38 @@
             <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
               <div>
                 <span class="badge-specialty mb-2">{{ doctor.specialty }}</span>
-                <h1 class="h3 fw-bold mb-1">{{ doctor.name }}</h1>
-                <div class="text-secondary fw-medium mb-2">{{ doctor.qualifications }}</div>
+                <h1 class="section-title mb-1" style="font-size:1.6rem;">{{ doctor.name }}</h1>
+                <div class="text-secondary fw-medium mb-2" style="font-size:0.875rem;">{{ doctor.qualifications }}</div>
               </div>
               <button type="button" class="btn-favorite-heart fs-4" data-doctor-id="{{ doctor.id }}" data-doctor-name="{{ doctor.name }}" title="Save Doctor" aria-label="Save Doctor">
                 <i class="bi bi-heart"></i>
               </button>
             </div>
 
-            <!-- Verification & Ratings Row -->
-            <div class="d-flex flex-wrap align-items-center gap-3 my-2">
+            <!-- Badges row -->
+            <div class="doctor-profile-badge-row">
               {% if doctor.verification_status %}
-                <span class="badge-verified"><i class="bi bi-patch-check-fill"></i> Verified Medical Practitioner</span>
+                <span class="badge-verified"><i class="bi bi-patch-check-fill"></i> Verified Practitioner</span>
               {% else %}
-                <span class="badge-pending"><i class="bi bi-clock-history"></i> Verification In Progress</span>
+                <span class="badge-pending"><i class="bi bi-clock-history"></i> Verification Pending</span>
               {% endif %}
-              <span class="badge bg-secondary-subtle text-secondary border px-2 py-1" style="font-size: 0.75rem;"><i class="bi bi-info-circle"></i> Siliguri Demonstration Record</span>
-
-              <span class="doctor-rating"><i class="bi bi-star-fill"></i> <strong>{{ doctor.rating }}</strong> ({{ doctor.reviews_count }} verified patient reviews)</span>
-              <span class="text-muted">&bull;</span>
-              <span class="text-muted"><i class="bi bi-briefcase"></i> {{ doctor.experience_years }}+ Years Clinical Experience</span>
+              <span class="badge-sample-data"><i class="bi bi-info-circle"></i> Siliguri Record</span>
+              <span class="doctor-rating"><i class="bi bi-star-fill"></i> <strong>{{ doctor.rating }}</strong> ({{ doctor.reviews_count }} reviews)</span>
+              <span class="text-muted" style="font-size:0.82rem;"><i class="bi bi-briefcase me-1"></i>{{ doctor.experience_years }}+ yrs exp</span>
             </div>
 
-            <!-- Languages spoken -->
-            <div class="d-flex align-items-center gap-2 mt-2 text-muted" style="font-size: 0.85rem;">
+            <!-- Languages -->
+            <div class="d-flex align-items-center gap-2 mt-2 text-muted" style="font-size:0.82rem;">
               <i class="bi bi-translate text-primary"></i>
-              <span>Fluent in: <strong>{{ doctor.languages|join(', ') }}</strong></span>
+              <span>{{ doctor.languages|join(', ') }}</span>
             </div>
           </div>
         </div>
 
-        <!-- About Doctor Section -->
+        <!-- About Doctor -->
         <div class="border-top pt-4 mt-4">
-          <h2 class="h5 fw-bold mb-3"><i class="bi bi-info-circle text-primary me-2"></i>About the Doctor</h2>
-          <p class="text-secondary leading-relaxed" style="font-size: 0.95rem;">
-            {{ doctor.about }}
-          </p>
+          <h2 class="h5 fw-bold mb-3"><i class="bi bi-info-circle text-primary me-2"></i>About</h2>
+          <p class="text-secondary" style="font-size:0.9rem;line-height:1.65;">{{ doctor.about }}</p>
         </div>
 
         <!-- Clinic & Contact Information -->
@@ -74,14 +74,14 @@
           <h2 class="h5 fw-bold mb-3"><i class="bi bi-geo-alt text-primary me-2"></i>Clinic Location &amp; Hours</h2>
           <div class="row g-3">
             <div class="col-md-6">
-              <div class="p-3 bg-light rounded-3">
+              <div class="p-3 rounded-3" style="background:#F8FAFC;border:1.5px solid #EEF2F7;">
                 <div class="fw-bold text-dark mb-1">{{ doctor.clinic_name }}</div>
-                <div class="text-muted mb-2" style="font-size: 0.88rem;"><i class="bi bi-geo-alt-fill text-primary"></i> {{ doctor.clinic_address }}, {{ doctor.locality }}, {{ doctor.city }}</div>
+                <div class="text-muted mb-2" style="font-size:0.875rem;"><i class="bi bi-geo-alt-fill text-primary"></i> {{ doctor.clinic_address }}, {{ doctor.locality }}, {{ doctor.city }}</div>
                 <div class="badge-distance"><i class="bi bi-pin-map"></i> {% if current_distance is defined and current_distance is not none %}{{ "%.1f"|format(current_distance) }} km from your location{% elif doctor_distance is defined and doctor_distance is not none %}{{ "%.1f"|format(doctor_distance) }} km from your location{% else %}{{ doctor.distance_km }} km from center{% endif %}</div>
               </div>
             </div>
             <div class="col-md-6">
-              <div class="p-3 bg-light rounded-3">
+              <div class="p-3 rounded-3" style="background:#F8FAFC;border:1.5px solid #EEF2F7;">
                 <div class="fw-bold text-dark mb-1">Consultation Timing</div>
                 <div class="text-success fw-medium mb-1" style="font-size: 0.88rem;">
                   <i class="bi bi-clock"></i> {{ doctor.availability_info }}
@@ -106,7 +106,7 @@
       </div>
 
       <!-- Interactive Leaflet Map for Clinic -->
-      <div class="medinear-card p-4 mb-4">
+      <div class="saas-card p-4 mb-4">
         <div class="d-flex justify-content-between align-items-center mb-3">
           <h2 class="h5 fw-bold mb-0"><i class="bi bi-map text-primary me-2"></i>Clinic Route &amp; Map</h2>
           <a href="https://www.openstreetmap.org/directions?engine=fossgis_osrm_car&route={% if user_lat and user_lng %}{{ user_lat }}%2C{{ user_lng }}{% else %}26.7271%2C88.4312{% endif %}%3B{{ doctor.latitude }}%2C{{ doctor.longitude }}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-teal btn-sm">
@@ -119,7 +119,7 @@
       </div>
 
       <!-- Similar Doctors Section -->
-      <div class="medinear-card p-4">
+      <div class="saas-card p-4">
         <h2 class="h5 fw-bold mb-3"><i class="bi bi-people text-primary me-2"></i>Other {{ doctor.specialty }}s You May Consider</h2>
         <div class="row g-3">
           {% for sim in similar_doctors %}
@@ -147,7 +147,7 @@
 
     <!-- Right Column: Appointment Booking Card -->
     <div class="col-lg-4" id="book">
-      <div class="medinear-card p-4 sticky-top" style="top: 90px; z-index: 1020;">
+      <div class="saas-card p-4 sticky-top" style="top: 90px; z-index: 1020;">
         <div class="d-flex justify-content-between align-items-center mb-3">
           <span class="text-uppercase text-muted fw-bold" style="font-size: 0.75rem;">Consultation Fee</span>
           {% if doctor.consultation_fee %}

@@ -1,27 +1,30 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 64" fill="none" width="280" height="64">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 290 60" fill="none" width="290" height="60">
   <defs>
-    <linearGradient id="medinearGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#087F8C"/>
-      <stop offset="100%" stop-color="#2563EB"/>
+    <linearGradient id="logoGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#065F69"/>
+      <stop offset="100%" stop-color="#087F8C"/>
     </linearGradient>
-    <filter id="softShadow" x="-10%" y="-10%" width="120%" height="120%">
-      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#087F8C" flood-opacity="0.25"/>
-    </filter>
+    <linearGradient id="pulseGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#10B981"/>
+      <stop offset="100%" stop-color="#06B6D4"/>
+    </linearGradient>
   </defs>
-  <!-- Icon Symbol: Location Pin with Embedded Medical Pulse Cross -->
-  <g transform="translate(4, 4)">
-    <rect width="54" height="54" rx="14" fill="url(#medinearGrad)" filter="url(#softShadow)"/>
-    <!-- Medical Cross with heartbeat center line -->
-    <path d="M27 15 V39 M15 27 H39" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round"/>
-    <circle cx="27" cy="27" r="4.5" fill="#E6F7F8" stroke="#087F8C" stroke-width="1.5"/>
-    <!-- Radar / Near pulse dot -->
-    <circle cx="39" cy="15" r="3.5" fill="#10B981"/>
-  </g>
-  <!-- Text Brand -->
-  <text x="68" y="35" font-family="'Inter', -apple-system, BlinkMacSystemFont, sans-serif" font-weight="800" font-size="24" fill="#193047" letter-spacing="-0.5">
-    MediNear<tspan fill="#087F8C">.</tspan><tspan fill="#2563EB" font-weight="700">AI</tspan>
+
+  <!-- Icon box -->
+  <rect x="2" y="4" width="52" height="52" rx="14" fill="url(#logoGrad)"/>
+
+  <!-- Medical cross -->
+  <rect x="24.5" y="16" width="7" height="27" rx="3.5" fill="white" opacity="0.95"/>
+  <rect x="16" y="24.5" width="27" height="7" rx="3.5" fill="white" opacity="0.95"/>
+
+  <!-- Pulse dot (location-aware indicator) -->
+  <circle cx="47" cy="13" r="4.5" fill="url(#pulseGrad)"/>
+  <circle cx="47" cy="13" r="2" fill="white"/>
+
+  <!-- Brand name -->
+  <text x="66" y="31" font-family="'Inter', system-ui, -apple-system, sans-serif" font-weight="800" font-size="22" fill="#0F172A" letter-spacing="-0.6">Medi<tspan fill="#087F8C">Near</tspan></text>
+  <text x="66" y="31" font-family="'Inter', system-ui, -apple-system, sans-serif" font-weight="800" font-size="22" fill="#0F172A" letter-spacing="-0.6">
+    <tspan x="174" fill="#2563EB" font-weight="700" font-size="21">.AI</tspan>
   </text>
-  <text x="69" y="49" font-family="'Inter', -apple-system, BlinkMacSystemFont, sans-serif" font-weight="500" font-size="10" fill="#64748B" letter-spacing="1.2">
-    SMART HEALTHCARE FINDER
-  </text>
+  <text x="67" y="46" font-family="'Inter', system-ui, sans-serif" font-weight="600" font-size="9" fill="#64748B" letter-spacing="1.4">SMART HEALTHCARE FINDER</text>
 </svg>

@@ -8,10 +8,10 @@
 
 :root {
   /* Core Brand Colors */
-  --primary: #087F8C;
-  --primary-hover: #066772;
-  --primary-light: #E6F7F8;
-  --primary-subtle: #F0FAF9;
+  --primary: #08636C;
+  --primary-hover: #064F56;
+  --primary-light: #E6F3F3;
+  --primary-subtle: #F2F8F8;
 
   --secondary: #2563EB;
   --secondary-hover: #1D4ED8;
@@ -21,10 +21,15 @@
   --bg-surface: #FFFFFF;
   --bg-muted: #F8FAFC;
 
-  --text-primary: #193047;
-  --text-secondary: #475569;
-  --text-muted: #64748B;
-  --text-light: #94A3B8;
+  --text-primary: #152B3C;
+  --text-secondary: #3D4B59;
+  --text-muted: #526171;
+  --text-light: #667585;
+
+  --bs-body-color: #152B3C;
+  --bs-secondary-color: #526171;
+  --bs-primary: #08636C;
+  --bs-primary-rgb: 8, 99, 108;
 
   --accent-mint: #10B981;
   --accent-mint-light: #D1FAE5;
@@ -115,7 +120,7 @@ a:hover {
    Header & Navbar (Enhanced UI/UX)
    =================================================================== */
 .top-utility-bar {
-  background: linear-gradient(90deg, #091a29 0%, #0c2338 100%) !important;
+  background: #102B3D !important;
   font-size: 0.8rem;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
@@ -142,6 +147,8 @@ a:hover {
 }
 
 .top-location-btn {
+  appearance: none;
+  font: inherit;
   padding: 0.2rem 0.6rem;
   border-radius: var(--radius-pill);
   background: rgba(255, 255, 255, 0.08);
@@ -212,7 +219,7 @@ a:hover {
 .nav-link {
   font-weight: 500;
   font-size: 0.88rem;
-  color: #475569 !important;
+  color: #334454 !important;
   padding: 0.45rem 0.75rem !important;
   border-radius: 8px;
   transition: all 0.18s ease;
@@ -228,9 +235,14 @@ a:hover {
 }
 
 .nav-link.active {
-  color: var(--primary) !important;
+  color: var(--primary-hover) !important;
   font-weight: 600;
-  background-color: rgba(8, 127, 140, 0.1);
+  background-color: rgba(8, 99, 108, 0.12);
+}
+
+/* Keep small helper text readable on white and pale surfaces. */
+.text-muted {
+  color: #526171 !important;
 }
 
 /* My Health Hub Highlighted Nav Pill */
@@ -519,8 +531,8 @@ a:hover {
    Hero Section
    =================================================================== */
 .hero-section {
-  padding: 4.5rem 0 3.5rem;
-  background: radial-gradient(100% 75% at 50% 0%, #E6F7F8 0%, #F3F8FC 100%);
+  padding: 3.5rem 0 3rem;
+  background: linear-gradient(180deg, #EAF4F5 0%, #F3F8FC 100%);
   position: relative;
   overflow: hidden;
 }
@@ -559,7 +571,7 @@ a:hover {
 
 .hero-subtitle {
   font-size: 1.2rem;
-  color: var(--text-secondary);
+  color: #3D4B59;
   max-width: 680px;
   margin: 0 auto 2.5rem;
 }
@@ -1619,7 +1631,42 @@ a:hover {
 
 .home-hero .btn-primary-teal {
   min-height: 52px;
-  box-shadow: 0 8px 18px rgba(8, 127, 140, 0.2);
+  box-shadow: 0 5px 14px rgba(8, 99, 108, 0.18);
+}
+
+.hero-search-advanced {
+  position: relative;
+  color: var(--text-secondary);
+  font-size: 0.88rem;
+}
+
+.hero-search-advanced summary {
+  cursor: pointer;
+  color: var(--primary-hover);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.hero-search-advanced .form-select {
+  position: absolute;
+  z-index: 2;
+  right: 0;
+  top: 1.6rem;
+  width: 150px;
+  background-color: #fff;
+  border-color: #82909D;
+  color: var(--text-primary);
+}
+
+.top-utility-bar .top-location-btn {
+  cursor: pointer;
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+}
+
+.top-utility-bar .top-location-btn:hover {
+  background: rgba(255, 255, 255, 0.18);
 }
 
 .hero-search-shortcuts {

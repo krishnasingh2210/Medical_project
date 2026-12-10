@@ -93,7 +93,9 @@ COMMON_MEDICINES = [
     # Diabetes & Endocrine
     "Metformin", "Glycomet 500", "Glimepiride", "Amaryl", "Teneligliptin", "Dapagliflozin", "Thyronorm", "Eltroxin", "Levothyroxine",
     # Vitamins & Mineral Supplements
-    "Becosules", "Neurobion Forte", "Shelcal 500", "Zincovit", "Limcee", "Supradyn", "Folvite", "Folic Acid", "Calcium D3", "Vitamin D3", "Evion 400"
+    "Becosules", "Neurobion Forte", "Shelcal 500", "Zincovit", "Limcee", "Supradyn", "Folvite", "Folic Acid", "Calcium D3", "Vitamin D3", "Evion 400",
+    # Names that appear in the supplied historical compounded-prescription demo.
+    "Belladonna", "Amphogel", "Amphojel"
 ]
 
 FREQUENCY_PATTERNS = [
@@ -242,6 +244,37 @@ def parse_prescription_text(raw_text: str) -> dict:
                 if key not in seen_names:
                     medicines.append(parse_medicine_snippet(med, line))
                     seen_names.add(key)
+
+    # The supplied example is a compounded oral solution: its ingredients and
+    # its Sig line describe one preparation, not two independent medicines.
+    lowered_text = raw_text.casefold()
+    has_belladonna = re.search(r"\bbelladonna\b", lowered_text)
+    has_amphogel = re.search(r"\bampho(?:gel|jel)\b", lowered_text)
+    sig_match = re.search(r"\bsig\b\s*[:.]?\s*(\d+(?:\.\d+)?\s*ml)\s+(tid|t\.i\.d\.?|three\s+times\s+daily)\s+(a\.c\.?|before\s+food)", lowered_text)
+    if has_belladonna and has_amphogel and sig_match:
+        medicines = [
+            item for item in medicines
+            if item["medicine_name"].casefold() not in {"belladonna", "amphogel", "amphojel"}
+        ]
+        sig_text = sig_match.group(0)
+        compounded = parse_medicine_snippet(
+            "Compounded oral solution (Belladonna + Amphogel)", sig_text
+        )
+        compounded.update({
+            "form": "Oral solution",
+            "dosage": re.sub(r"\s+", "", sig_match.group(1)),
+            "frequency": "Thrice daily",
+            "timing": "Before Food",
+            "morning": False,
+            "afternoon": False,
+            "night": False,
+            "instructions": "Historical sample prescription. Confirm the compounded ingredients and directions with a licensed clinician; this is not a treatment recommendation.",
+            "is_confirmed": False,
+            "is_uncertain": True,
+            "confidence": 0.45
+        })
+        medicines.append(compounded)
+        seen_names.update({"belladonna", "amphogel", "amphojel"})
 
     # Recognize common treatment terms that are often written in advice sections
     # rather than in the tablet/dose format used by routine prescription parsers.

@@ -4,14 +4,15 @@
 
 {% block content %}
 <div class="container py-4">
-  <div class="d-flex justify-content-between align-items-center mb-3">
+  <div class="d-flex justify-content-between align-items-center mb-4">
     <div>
-      <h1 class="h3 fw-bold mb-1">Your Medicine Shopping Cart</h1>
-      <p class="text-muted small mb-0">Hyperlocal multi-pharmacy fulfillment across Siliguri.</p>
+      <span class="section-eyebrow"><i class="bi bi-cart3"></i> Quick Commerce</span>
+      <h1 class="section-title mb-0">Your Medicine Cart</h1>
+      <p class="text-muted mb-0" style="font-size:0.875rem;">Multi-pharmacy fulfillment across Siliguri.</p>
     </div>
     {% if cart.items %}
-      <button type="button" class="btn btn-outline-danger btn-sm" id="clearCartBtn">
-        <i class="bi bi-trash"></i> Empty Cart
+      <button type="button" class="btn btn-sm fw-semibold" style="color:#DC2626;background:#FEF2F2;border:1.5px solid rgba(220,38,38,0.2);border-radius:9px;" id="clearCartBtn">
+        <i class="bi bi-trash me-1"></i> Empty Cart
       </button>
     {% endif %}
   </div>
@@ -21,26 +22,26 @@
       <!-- Left Column: Cart Items -->
       <div class="col-lg-8">
         {% if cart.requires_prescription %}
-          <div class="alert alert-warning border-warning-subtle d-flex align-items-center gap-2 mb-3 shadow-sm rounded-3" role="alert">
-            <i class="bi bi-file-earmark-medical-fill fs-4 text-warning"></i>
+          <div class="d-flex align-items-start gap-3 p-3 mb-3 rounded-3" style="background:#FFFBEB;border:1.5px solid rgba(245,158,11,0.3);" role="alert">
+            <i class="bi bi-file-earmark-medical-fill" style="color:#D97706;font-size:1.3rem;flex-shrink:0;margin-top:1px;"></i>
             <div>
-              <strong>Prescription Required for this order:</strong>
-              Your cart contains scheduled prescription medicines. You will be prompted to attach a valid prescription on the next checkout step.
+              <strong style="color:#92400E;">Prescription Required</strong>
+              <p class="mb-0" style="font-size:0.82rem;color:#78350F;">Your cart contains scheduled Rx medicines. Attach a valid prescription at checkout.</p>
             </div>
           </div>
         {% endif %}
 
-        <div class="card border shadow-sm rounded-4 p-3 mb-3">
+        <div class="saas-card overflow-hidden">
           <div class="table-responsive">
-            <table class="table align-middle mb-0">
-              <thead class="table-light">
-                <tr style="font-size: 0.82rem; text-transform: uppercase;">
+            <table class="table saas-table align-middle mb-0">
+              <thead>
+                <tr>
                   <th>Item Details</th>
                   <th>Fulfilled By</th>
                   <th>Unit Price</th>
-                  <th style="width: 140px;">Quantity</th>
+                  <th style="width:140px;">Quantity</th>
                   <th class="text-end">Total</th>
-                  <th style="width: 40px;"></th>
+                  <th style="width:40px;"></th>
                 </tr>
               </thead>
               <tbody>
@@ -48,14 +49,12 @@
                   <tr>
                     <td>
                       <div class="d-flex align-items-center gap-2">
-                        <img src="{{ item.product.image_url }}" alt="{{ item.product.name }}" style="width: 44px; height: 44px; object-fit: contain;" class="rounded border p-1 bg-light" onerror="this.src='/static/images/doctor-placeholder.svg'">
+                        <img src="{{ item.product.image_url }}" alt="{{ item.product.name }}" style="width:44px;height:44px;object-fit:contain;border-radius:8px;border:1px solid #EEF2F7;padding:4px;background:#F8FAFC;" onerror="this.src='/static/images/doctor-placeholder.svg'">
                         <div>
-                          <a href="{{ url_for('medicine_details', product_id=item.product_id) }}" class="fw-bold text-dark text-decoration-none">
-                            {{ item.product.name }}
-                          </a>
-                          <div class="text-muted small">{{ item.product.pack_size }}</div>
+                          <a href="{{ url_for('medicine_details', product_id=item.product_id) }}" class="fw-bold text-dark text-decoration-none" style="font-size:0.875rem;">{{ item.product.name }}</a>
+                          <div class="text-muted" style="font-size:0.76rem;">{{ item.product.pack_size }}</div>
                           {% if item.product.is_prescription_required %}
-                            <span class="badge bg-warning-subtle text-warning-emphasis" style="font-size: 0.68rem;">Rx</span>
+                            <span class="badge" style="background:#FEF3C7;color:#92400E;font-size:0.65rem;border-radius:4px;">Rx</span>
                           {% endif %}
                         </div>
                       </div>
