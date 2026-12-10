@@ -300,3 +300,4 @@ server {
 ## 🛡️ Medical Disclaimer & Regulatory Notice
 MediNear AI is an informational discovery, triage, and delivery navigation prototype. It does **not** provide formal medical advice, clinical diagnoses, or prescription generation. All pharmaceutical items are dispensed exclusively by licensed retail pharmacy partners in accordance with the Drugs and Cosmetics Act. In an acute medical emergency, contact national emergency helplines **108** or **112**, or proceed directly to North Bengal Medical College and Hospital (NBMCH), Siliguri.
 # Medical_project
+# Medical_project
