@@ -1765,11 +1765,12 @@ a:hover {
 
 /* Lucide Icon Alignment */
 .lucide {
-  width: 1.05em;
-  height: 1.05em;
+  width: 1em;
+  height: 1em;
   stroke-width: 2;
-  vertical-align: -0.15em;
+  vertical-align: -0.125em;
   flex-shrink: 0;
+  display: inline-block;
 }
 
 /* Smooth Subtle Content Entry */

@@ -37,6 +37,17 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/medinear_v2.css') }}">
   <!-- MediNear Premium UI Enhancement -->
   <link rel="stylesheet" href="{{ url_for('static', filename='css/premium.css') }}">
+  <style>
+    /* Inline critical icon-text gap fix — ensures zero flash of merged icons */
+    svg.lucide { display:inline-block!important; vertical-align:-0.14em!important; flex-shrink:0!important; }
+    .nav-link { display:inline-flex!important; align-items:center!important; gap:0.3rem!important; }
+    .saas-sidebar-link { display:flex!important; align-items:center!important; }
+    .saas-sidebar-link>span:first-child { display:flex!important; align-items:center!important; gap:0.5rem!important; flex:1; }
+    .stat-kpi-card { display:flex!important; align-items:center!important; gap:1rem!important; }
+    .badge { display:inline-flex!important; align-items:center!important; gap:0.25rem!important; white-space:nowrap!important; }
+    .btn { display:inline-flex!important; align-items:center!important; justify-content:center!important; gap:0.3rem!important; }
+    .d-flex .lucide, .d-flex svg.lucide { flex-shrink:0!important; }
+  </style>
   {% block extra_css %}{% endblock %}
 </head>
 <body>
@@ -117,12 +128,12 @@
         <ul class="navbar-nav mx-auto mb-2 mb-xl-0 align-items-xl-center gap-xl-1">
           <li class="nav-item">
             <a class="nav-link {% if active_page == 'medicines' %}active{% endif %}" href="{{ url_for('medicines') }}">
-              <i data-lucide="pill" class="me-1" aria-hidden="true"></i> Medicines
+              <i data-lucide="pill" style="width:15px;height:15px;display:inline-block;vertical-align:middle;" aria-hidden="true"></i> Medicines
             </a>
           </li>
           <li class="nav-item">
             <a class="nav-link {% if active_page == 'doctors' %}active{% endif %}" href="{{ url_for('doctors') }}">
-              <i data-lucide="stethoscope" class="me-1" aria-hidden="true"></i> Find doctors
+              <i data-lucide="stethoscope" style="width:15px;height:15px;display:inline-block;vertical-align:middle;" aria-hidden="true"></i> Find doctors
             </a>
           </li>
           <li class="nav-item dropdown">
@@ -335,12 +346,63 @@
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
   <script>
+    /* -----------------------------------------------------------------------
+       Lucide icon init + post-render enforcement
+       After createIcons() replaces <i data-lucide="..."> with <svg>, we
+       force display:inline-block, correct sizing, and flex-shrink:0 so icons
+       never merge with adjacent text in flex/inline contexts.
+    ----------------------------------------------------------------------- */
+    function enforceLucideIconLayout() {
+      document.querySelectorAll('svg.lucide').forEach(function(svg) {
+        // Preserve any explicit width/height set via style attribute on the original <i>
+        var w = svg.style.width  || svg.getAttribute('width')  || null;
+        var h = svg.style.height || svg.getAttribute('height') || null;
+        // Core layout rules
+        svg.style.display      = 'inline-block';
+        svg.style.verticalAlign = '-0.14em';
+        svg.style.flexShrink   = '0';
+        svg.style.lineHeight   = '1';
+        // Keep explicit size if set, else use 1em
+        if (!w || w === '24' || w === '24px') svg.style.width  = '1em';
+        if (!h || h === '24' || h === '24px') svg.style.height = '1em';
+        // Sidebar icons: enforce 15px
+        if (svg.closest('.saas-sidebar-link')) {
+          svg.style.width  = '15px';
+          svg.style.height = '15px';
+          svg.style.marginRight = '0';  /* gap on parent span handles this */
+        }
+        // Stat KPI icons: enforce 22px
+        if (svg.closest('.stat-kpi-icon')) {
+          svg.style.width  = '22px';
+          svg.style.height = '22px';
+        }
+        // Nav link icons
+        if (svg.closest('.nav-link')) {
+          svg.style.width  = '15px';
+          svg.style.height = '15px';
+        }
+        // Button icons
+        if (svg.closest('.btn') && !svg.closest('.floating-sos-btn')) {
+          svg.style.width  = '1em';
+          svg.style.height = '1em';
+        }
+        // Trust bar icons
+        if (svg.closest('.trust-item-icon')) {
+          svg.style.width  = '16px';
+          svg.style.height = '16px';
+          svg.style.display = 'block';
+        }
+      });
+    }
+
     window.refreshLucideIcons = function() {
       if (window.lucide && typeof window.lucide.createIcons === 'function') {
         window.lucide.createIcons();
+        enforceLucideIconLayout();
       }
     };
-    document.addEventListener('DOMContentLoaded', () => {
+
+    document.addEventListener('DOMContentLoaded', function() {
       window.refreshLucideIcons();
     });
   </script>

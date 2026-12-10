@@ -1618,3 +1618,691 @@ button:focus:not(:focus-visible) {
     border-radius: 12px;
   }
 }
+
+/* ==========================================================================
+   ICON-TEXT SEPARATION FIX
+   Ensures Lucide SVG icons never merge with adjacent text.
+   Bootstrap's me-* / ms-* classes rely on margin but the SVG replacement
+   can lose context — this ensures the gap is always present.
+   ========================================================================== */
+
+/* Core Lucide fix — display inline-block with consistent sizing */
+.lucide,
+svg.lucide {
+  display: inline-block !important;
+  vertical-align: -0.14em !important;
+  flex-shrink: 0 !important;
+  width: 1em !important;
+  height: 1em !important;
+  stroke-width: 2 !important;
+}
+
+/* When used inside flex containers (sidebar links, nav links, etc.) */
+.d-flex .lucide,
+.d-flex svg.lucide,
+.nav-link .lucide,
+.nav-link svg.lucide,
+.saas-sidebar-link .lucide,
+.saas-sidebar-link svg.lucide,
+.btn .lucide,
+.btn svg.lucide,
+.dropdown-item .lucide,
+.dropdown-item svg.lucide {
+  flex-shrink: 0 !important;
+  display: inline-block !important;
+  vertical-align: middle !important;
+}
+
+/* Bootstrap margin helpers on the i tag pass to the SVG replacement */
+.me-1 { margin-right: 0.25rem !important; }
+.me-2 { margin-right: 0.5rem !important; }
+.ms-1 { margin-left: 0.25rem !important; }
+.ms-2 { margin-left: 0.5rem !important; }
+
+/* Ensure SVG inherits margin from parent i tag's class */
+i[data-lucide] + span,
+svg.lucide + span,
+svg.lucide + text,
+span > svg.lucide {
+  display: inline;
+}
+
+/* Nav link icon+text layout */
+.nav-link {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 0.3rem !important;
+  white-space: nowrap;
+}
+
+/* Sidebar links — icon and text clear separation */
+.saas-sidebar-link {
+  display: flex !important;
+  align-items: center !important;
+  gap: 0 !important;
+  white-space: nowrap;
+}
+
+.saas-sidebar-link > span:first-child {
+  display: flex !important;
+  align-items: center !important;
+  gap: 0.55rem !important;
+  flex: 1;
+  min-width: 0;
+}
+
+.saas-sidebar-link > span:first-child svg.lucide,
+.saas-sidebar-link > span:first-child .lucide {
+  flex-shrink: 0 !important;
+  width: 15px !important;
+  height: 15px !important;
+  vertical-align: middle !important;
+  margin-right: 0 !important; /* gap handles spacing */
+}
+
+/* Dashboard stat KPI icon inside flex — no overlap */
+.stat-kpi-icon svg.lucide,
+.stat-kpi-icon .lucide {
+  width: 1.4rem !important;
+  height: 1.4rem !important;
+  flex-shrink: 0 !important;
+  vertical-align: middle !important;
+}
+
+/* Buttons — icon always has space from text */
+.btn > svg.lucide,
+.btn > .lucide {
+  width: 1em !important;
+  height: 1em !important;
+  vertical-align: -0.12em !important;
+  flex-shrink: 0 !important;
+}
+
+/* Dropdown item icons */
+.dropdown-item > svg.lucide,
+.dropdown-item > .lucide {
+  width: 14px !important;
+  height: 14px !important;
+  vertical-align: -0.1em !important;
+  margin-right: 0.5rem !important;
+  flex-shrink: 0 !important;
+}
+
+/* Welcome banner lucide */
+.welcome-banner svg.lucide,
+.welcome-banner .lucide {
+  width: 1.1rem !important;
+  height: 1.1rem !important;
+  vertical-align: middle !important;
+  flex-shrink: 0 !important;
+}
+
+/* Saas card icon boxes */
+.rounded-3 > svg.lucide {
+  width: 1.25rem !important;
+  height: 1.25rem !important;
+}
+
+/* Bootstrap Icon (bi-*) alignment consistency */
+.bi {
+  vertical-align: -0.12em;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+/* Specific fix: nav link me-1 on icon */
+.nav-link .bi.me-1,
+.nav-link svg.lucide.me-1 {
+  margin-right: 0.3rem !important;
+}
+
+/* ==========================================================================
+   DASHBOARD SIDEBAR LAYOUT FIX
+   ========================================================================== */
+
+/* Sidebar title */
+.saas-sidebar-title {
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: #94A3B8;
+  padding: 0.25rem 0.5rem;
+  margin-bottom: 0.4rem;
+}
+
+/* Sidebar nav container */
+.saas-sidebar-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* Sidebar link */
+.saas-sidebar-link {
+  padding: 0.6rem 0.75rem !important;
+  border-radius: 10px !important;
+  font-size: 0.84rem !important;
+  font-weight: 500 !important;
+  color: #374151 !important;
+  border: 1px solid transparent !important;
+  line-height: 1.4 !important;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease !important;
+  text-decoration: none !important;
+  width: 100%;
+  text-align: left;
+  background: transparent;
+}
+
+.saas-sidebar-link:hover {
+  background: rgba(8,127,140,0.07) !important;
+  color: var(--primary) !important;
+}
+
+.saas-sidebar-link.active {
+  background: linear-gradient(135deg, #065F69 0%, #087F8C 100%) !important;
+  color: #FFFFFF !important;
+  font-weight: 600 !important;
+  box-shadow: 0 4px 12px rgba(8,99,108,0.2) !important;
+}
+
+.saas-sidebar-link.active svg.lucide,
+.saas-sidebar-link.active .lucide {
+  color: #FFFFFF !important;
+}
+
+/* Sidebar badge (count pills) */
+.saas-sidebar-link .badge {
+  font-size: 0.65rem !important;
+  padding: 0.15rem 0.5rem !important;
+  border-radius: 9999px !important;
+  flex-shrink: 0 !important;
+  margin-left: auto;
+}
+
+/* Mobile sidebar — horizontal scroll */
+@media (max-width: 991.98px) {
+  .saas-sidebar-nav {
+    flex-direction: row !important;
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    gap: 4px;
+    padding-bottom: 0.25rem;
+    scrollbar-width: none;
+  }
+  .saas-sidebar-nav::-webkit-scrollbar { display: none; }
+
+  .saas-sidebar-link {
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+    width: auto !important;
+  }
+
+  .saas-sidebar-link > span:first-child {
+    white-space: nowrap !important;
+  }
+}
+
+/* ==========================================================================
+   DASHBOARD WELCOME BANNER — TEXT CLARITY
+   ========================================================================== */
+.welcome-banner h1,
+.welcome-banner .h3 {
+  color: #FFFFFF !important;
+  font-size: clamp(1.2rem, 2.5vw, 1.5rem) !important;
+  font-weight: 700 !important;
+  line-height: 1.3 !important;
+  letter-spacing: -0.02em;
+  margin-bottom: 0.25rem !important;
+}
+
+.welcome-banner p {
+  color: rgba(255,255,255,0.75) !important;
+  font-size: 0.84rem !important;
+  line-height: 1.5 !important;
+  margin-bottom: 0 !important;
+}
+
+.welcome-banner .badge {
+  background: rgba(255,255,255,0.18) !important;
+  color: #FFFFFF !important;
+  border: 1px solid rgba(255,255,255,0.25) !important;
+  font-size: 0.72rem !important;
+}
+
+/* ==========================================================================
+   DASHBOARD KPI CARDS — CLARITY FIX
+   ========================================================================== */
+.stat-kpi-card .stat-value {
+  font-size: 1.65rem !important;
+  font-weight: 800 !important;
+  color: #0F172A !important;
+  letter-spacing: -0.03em;
+  line-height: 1 !important;
+  display: block;
+}
+
+.stat-kpi-card .stat-label {
+  font-size: 0.775rem !important;
+  color: #64748B !important;
+  font-weight: 500 !important;
+  margin-top: 0.3rem !important;
+  display: block;
+  line-height: 1.4;
+}
+
+/* ==========================================================================
+   APPOINTMENT TABLE — ROW CLARITY
+   ========================================================================== */
+.appointment-table td {
+  font-size: 0.84rem !important;
+  vertical-align: middle !important;
+  padding: 0.9rem 1rem !important;
+  color: #374151 !important;
+  line-height: 1.4 !important;
+}
+
+.appointment-table th {
+  font-size: 0.72rem !important;
+  font-weight: 700 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.06em !important;
+  color: #64748B !important;
+  padding: 0.85rem 1rem !important;
+  background: #F8FAFC !important;
+  white-space: nowrap !important;
+}
+
+/* Badge in table cells */
+.appointment-table .badge {
+  font-size: 0.72rem !important;
+  font-weight: 600 !important;
+  white-space: nowrap !important;
+}
+
+/* ==========================================================================
+   GENERAL TEXT CLARITY ACROSS ALL PAGES
+   ========================================================================== */
+
+/* Section eyebrow — never merge with heading below */
+.section-eyebrow {
+  display: block !important;
+  margin-bottom: 0.4rem !important;
+  font-size: 0.72rem !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.1em !important;
+  color: var(--primary) !important;
+  line-height: 1.4 !important;
+}
+
+.section-eyebrow svg.lucide,
+.section-eyebrow .lucide,
+.section-eyebrow .bi {
+  width: 12px !important;
+  height: 12px !important;
+  vertical-align: middle !important;
+  margin-right: 0.3rem !important;
+  flex-shrink: 0 !important;
+}
+
+/* Section title never overlaps subtitle */
+.section-title {
+  display: block !important;
+  font-size: clamp(1.3rem, 2.5vw, 1.9rem) !important;
+  font-weight: 800 !important;
+  color: #0F172A !important;
+  line-height: 1.2 !important;
+  letter-spacing: -0.025em !important;
+  margin-bottom: 0.4rem !important;
+}
+
+/* ==========================================================================
+   NOTIFICATION ITEM — ICON+TEXT CLARITY
+   ========================================================================== */
+.notification-item {
+  display: flex !important;
+  align-items: flex-start !important;
+  gap: 1rem !important;
+  padding: 1rem 1.25rem !important;
+  border-bottom: 1px solid #F1F5F9 !important;
+}
+
+.notification-icon {
+  width: 42px !important;
+  height: 42px !important;
+  border-radius: 12px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  font-size: 1rem !important;
+  flex-shrink: 0 !important;
+}
+
+.notification-icon .bi {
+  font-size: 1rem !important;
+  line-height: 1 !important;
+}
+
+/* ==========================================================================
+   DOCTOR CARD FOOTER — ICON+TEXT IN BUTTONS
+   ========================================================================== */
+.doctor-card-footer .btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 0.3rem !important;
+  white-space: nowrap !important;
+  font-size: 0.8rem !important;
+  padding: 0.4rem 0.8rem !important;
+  border-radius: 8px !important;
+}
+
+.doctor-card-footer .btn .bi {
+  font-size: 0.85rem !important;
+  flex-shrink: 0 !important;
+}
+
+/* ==========================================================================
+   CATEGORY PILL CARDS — ICON BOX CLEAR SEPARATION
+   ========================================================================== */
+.category-pill-card {
+  text-align: center !important;
+}
+
+.category-pill-card .icon-box {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex-shrink: 0 !important;
+  margin-bottom: 0.85rem !important;
+  line-height: 1 !important;
+}
+
+.category-pill-card .icon-box svg,
+.category-pill-card .icon-box .lucide,
+.category-pill-card .icon-box .bi {
+  display: block !important;
+  margin: 0 auto !important;
+  line-height: 1 !important;
+  font-size: 1.3rem !important;
+}
+
+.category-pill-card h3 {
+  display: block !important;
+  margin-bottom: 0.3rem !important;
+}
+
+/* ==========================================================================
+   MEDICINE PRODUCT CARD — BADGE+IMAGE LAYER SEPARATION
+   ========================================================================== */
+.product-card {
+  position: relative !important;
+}
+
+.product-badge-discount,
+.product-badge-rx {
+  position: absolute !important;
+  z-index: 3 !important;
+  pointer-events: none !important;
+}
+
+.product-img-box {
+  position: relative !important;
+  z-index: 1 !important;
+}
+
+/* ==========================================================================
+   TRUST BAR — ICON INLINE SIZING
+   ========================================================================== */
+.trust-item {
+  display: flex !important;
+  align-items: center !important;
+  gap: 0.5rem !important;
+  white-space: nowrap !important;
+}
+
+.trust-item-icon {
+  flex-shrink: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  line-height: 1 !important;
+}
+
+.trust-item-icon .bi {
+  font-size: 1rem !important;
+  line-height: 1 !important;
+  display: block !important;
+}
+
+/* ==========================================================================
+   HERO SEARCH SHORTCUTS — CHIPS CLEAR
+   ========================================================================== */
+.hero-search-shortcuts {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 0.5rem !important;
+  margin-top: 1rem !important;
+}
+
+.hero-search-shortcuts a {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 0.3rem !important;
+  white-space: nowrap !important;
+  line-height: 1.4 !important;
+}
+
+/* ==========================================================================
+   BADGE ALIGNMENT — NEVER OVERLAP TEXT
+   ========================================================================== */
+.badge {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 0.25rem !important;
+  white-space: nowrap !important;
+  line-height: 1.2 !important;
+  vertical-align: middle !important;
+}
+
+.badge .bi,
+.badge svg.lucide {
+  font-size: 0.75em !important;
+  flex-shrink: 0 !important;
+  line-height: 1 !important;
+}
+
+/* ==========================================================================
+   EMERGENCY CONTACT BOX
+   ========================================================================== */
+.emergency-contact-box {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 0.75rem !important;
+  flex-wrap: wrap !important;
+}
+
+/* ==========================================================================
+   DOCTOR META STRIP — NO ICON-TEXT OVERLAP
+   ========================================================================== */
+.doctor-meta-strip {
+  display: flex !important;
+  align-items: center !important;
+  flex-wrap: wrap !important;
+  gap: 0.5rem !important;
+  font-size: 0.8rem !important;
+  color: #64748B !important;
+  line-height: 1.4 !important;
+}
+
+.doctor-rating {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 0.25rem !important;
+}
+
+.doctor-rating .bi-star-fill {
+  font-size: 0.75rem !important;
+  color: #D97706 !important;
+  flex-shrink: 0 !important;
+}
+
+/* ==========================================================================
+   AVAILABILITY STRIP
+   ========================================================================== */
+.doctor-availability {
+  display: flex !important;
+  align-items: center !important;
+  gap: 0.4rem !important;
+  font-size: 0.8rem !important;
+  padding: 0.4rem 0.75rem !important;
+  border-radius: 8px !important;
+  line-height: 1.4 !important;
+}
+
+.doctor-availability .bi {
+  font-size: 0.85rem !important;
+  flex-shrink: 0 !important;
+  line-height: 1 !important;
+}
+
+/* ==========================================================================
+   CLINIC BOX — ADDRESS LINE CLEAR
+   ========================================================================== */
+.clinic-address {
+  display: flex !important;
+  align-items: flex-start !important;
+  gap: 0.3rem !important;
+  line-height: 1.5 !important;
+  font-size: 0.8rem !important;
+  color: #64748B !important;
+}
+
+.clinic-address .bi {
+  font-size: 0.8rem !important;
+  flex-shrink: 0 !important;
+  margin-top: 0.1rem !important;
+}
+
+/* ==========================================================================
+   FOOTER LINKS — NO ICON-TEXT MERGE
+   ========================================================================== */
+.medinear-footer a {
+  display: inline-block !important;
+  line-height: 1.6 !important;
+}
+
+/* ==========================================================================
+   STAT KPI ICON BOX
+   ========================================================================== */
+.stat-kpi-icon {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex-shrink: 0 !important;
+  line-height: 1 !important;
+}
+
+.stat-kpi-icon svg,
+.stat-kpi-icon .lucide,
+.stat-kpi-icon [data-lucide] {
+  width: 1.4rem !important;
+  height: 1.4rem !important;
+  flex-shrink: 0 !important;
+  display: block !important;
+}
+
+/* ==========================================================================
+   PROVIDER / PHARMACY DASHBOARD STAT CARDS
+   ========================================================================== */
+.provider-stat-card {
+  display: flex !important;
+  align-items: center !important;
+  gap: 1rem !important;
+}
+
+.stat-icon-box {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex-shrink: 0 !important;
+  line-height: 1 !important;
+}
+
+.stat-icon-box .bi,
+.stat-icon-box svg.lucide {
+  font-size: 1.3rem !important;
+  display: block !important;
+  line-height: 1 !important;
+}
+
+/* ==========================================================================
+   SEARCH INPUT GROUP — ICON POSITION
+   ========================================================================== */
+.search-input-group {
+  position: relative !important;
+  display: flex !important;
+  align-items: center !important;
+}
+
+.search-input-group .icon {
+  position: absolute !important;
+  left: 1rem !important;
+  top: 50% !important;
+  transform: translateY(-50%) !important;
+  pointer-events: none !important;
+  z-index: 2 !important;
+  color: #9CA3AF !important;
+  font-size: 1rem !important;
+  line-height: 1 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+.search-input-group .form-control,
+.search-input-group .form-select {
+  padding-left: 2.75rem !important;
+}
+
+/* ==========================================================================
+   MOBILE BOTTOM NAV — ICON+LABEL CLEAR
+   ========================================================================== */
+.mobile-nav-item {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 3px !important;
+  line-height: 1.2 !important;
+}
+
+.mobile-nav-item i.bi {
+  font-size: 1.15rem !important;
+  line-height: 1 !important;
+  display: block !important;
+}
+
+.mobile-nav-item span {
+  font-size: 0.65rem !important;
+  line-height: 1 !important;
+  display: block !important;
+}
+
+/* ==========================================================================
+   FLOATING SOS BUTTON — TEXT+ICON CLEAR
+   ========================================================================== */
+.floating-sos-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 0.5rem !important;
+  white-space: nowrap !important;
+}
+
+.floating-sos-btn .bi {
+  font-size: 1.1rem !important;
+  flex-shrink: 0 !important;
+  line-height: 1 !important;
+}

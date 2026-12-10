@@ -9,22 +9,22 @@
     <div class="col-lg-3 order-2 order-lg-1">
       <div class="saas-card p-3 mb-3">
         <div class="d-flex align-items-center gap-2 mb-2">
-          <span class="badge bg-primary-subtle text-primary"><i data-lucide="sparkles"></i></span>
+          <span class="badge bg-primary-subtle text-primary"><i data-lucide="sparkles" style="width:14px;height:14px;display:inline-block;vertical-align:middle;"></i></span>
           <h2 class="h6 fw-bold mb-0">Quick Care Topics</h2>
         </div>
         <p class="text-muted small mb-2">Tap to start guided specialty triage:</p>
         <div class="d-flex flex-column gap-2">
           <button type="button" class="btn btn-light btn-sm text-start border prompt-chip" data-prompt="Mujhe teen din se fever aur weakness feel ho rahi hai">
-            <i data-lucide="thermometer" class="text-warning me-1"></i> Fever &amp; Weakness (Hinglish)
+            <i data-lucide="thermometer" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:0.3rem;flex-shrink:0;" class="text-warning me-1"></i> Fever &amp; Weakness (Hinglish)
           </button>
           <button type="button" class="btn btn-light btn-sm text-start border prompt-chip" data-prompt="Find a dermatologist for skin rash near Sevoke Road">
-            <i data-lucide="stethoscope" class="text-primary me-1"></i> Skin &amp; Allergy Specialist
+            <i data-lucide="stethoscope" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:0.3rem;flex-shrink:0;" class="text-primary me-1"></i> Skin &amp; Allergy Specialist
           </button>
           <button type="button" class="btn btn-light btn-sm text-start border prompt-chip" data-prompt="Child pediatrician near Matigara Siliguri">
-            <i data-lucide="baby" class="text-info me-1"></i> Pediatric Care Near Me
+            <i data-lucide="baby" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:0.3rem;flex-shrink:0;" class="text-info me-1"></i> Pediatric Care Near Me
           </button>
           <button type="button" class="btn btn-light btn-sm text-start border prompt-chip" data-prompt="Where is my medicine order status?">
-            <i data-lucide="package" class="text-success me-1"></i> Check Medicine Order
+            <i data-lucide="package" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:0.3rem;flex-shrink:0;" class="text-success me-1"></i> Check Medicine Order
           </button>
         </div>
       </div>
@@ -32,21 +32,21 @@
       <!-- Quick Medical Report Upload Card -->
       <div class="saas-card p-3 mb-3">
         <div class="d-flex align-items-center justify-content-between mb-2">
-          <h2 class="h6 fw-bold mb-0"><i data-lucide="file-text" class="text-info me-1"></i> Upload Lab Report</h2>
+          <h2 class="h6 fw-bold mb-0"><i data-lucide="file-text" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:0.3rem;flex-shrink:0;" class="text-info me-1"></i> Upload Lab Report</h2>
           <a href="{{ url_for('health_hub_view', tab='reports') }}" class="small text-decoration-none">Full View</a>
         </div>
         <p class="text-muted" style="font-size: 0.78rem;">Upload a blood test PDF or scan to summarize biomarkers right in chat.</p>
         <form id="aiQuickReportForm">
           <input type="file" id="aiQuickReportInput" name="report_file" accept=".pdf,.png,.jpg,.jpeg" class="form-control form-control-sm mb-2">
           <button type="submit" class="btn btn-outline-teal btn-sm w-100 fw-semibold" id="btnAiQuickReportUpload">
-            <i data-lucide="upload" class="me-1"></i> Analyze Report
+            <i data-lucide="upload" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:0.3rem;flex-shrink:0;" class="me-1"></i> Analyze Report
           </button>
         </form>
       </div>
 
       <!-- Emergency Safety Box -->
       <div class="saas-card p-3 border-danger-subtle" style="background: #FEF2F2;">
-        <div class="fw-bold text-danger small mb-1"><i data-lucide="phone-call" class="me-1"></i> Acute Emergency?</div>
+        <div class="fw-bold text-danger small mb-1"><i data-lucide="phone-call" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:0.3rem;flex-shrink:0;" class="me-1"></i> Acute Emergency?</div>
         <p class="text-secondary mb-2" style="font-size: 0.76rem;">For chest pain, severe breathlessness, or trauma, call emergency response immediately.</p>
         <div class="d-flex gap-2">
           <a href="tel:108" class="btn btn-danger btn-sm flex-fill fw-bold">108</a>
@@ -61,12 +61,12 @@
       <div class="d-flex justify-content-between align-items-end flex-wrap gap-2 mb-3">
         <div>
           <div class="badge-specialty mb-1">
-            <i data-lucide="sparkles" class="me-1"></i> Voice &amp; Multilingual Healthcare Navigator
+            <i data-lucide="sparkles" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:0.3rem;flex-shrink:0;" class="me-1"></i> Voice &amp; Multilingual Healthcare Navigator
           </div>
           <h1 class="section-title mb-0" style="font-size:1.5rem;">MediNear AI Healthcare Assistant</h1>
         </div>
         <a href="{{ url_for('prescription_scanner_view') }}" class="btn btn-outline-teal btn-sm">
-          <i data-lucide="scan-line" class="me-1"></i> Prescription Scanner
+          <i data-lucide="scan-line" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:0.3rem;flex-shrink:0;" class="me-1"></i> Prescription Scanner
         </a>
       </div>
 

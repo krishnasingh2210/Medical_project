@@ -18,12 +18,12 @@
           {{ (current_user.name if current_user else (patient.name if patient else 'Arun Kumar'))[:2].upper() }}
         </div>
         <div>
-          <span class="badge bg-white bg-opacity-25 text-white mb-1 px-2 py-1 rounded-pill" style="font-size: 0.75rem;">
-            <i data-lucide="badge-check" class="me-1"></i> Verified Patient Portal
+          <span class="badge bg-white bg-opacity-25 text-white mb-1 px-2 py-1 rounded-pill" style="font-size:0.72rem;">
+            <i data-lucide="badge-check" style="width:12px;height:12px;display:inline-block;vertical-align:middle;margin-right:4px;"></i> Verified Patient Portal
           </span>
-          <h1 class="h3 fw-bold mb-1 text-white">Welcome back, {{ current_user.name if current_user else (patient.name if patient else 'Arun Kumar') }}</h1>
-          <p class="text-white-50 mb-0" style="font-size: 0.9rem;">
-            Patient ID: <strong>MED-{{ current_user.id if current_user else (patient.id if patient else '982410') }}</strong> &bull; Mobile: +91 {{ current_user.phone if current_user else (patient.phone if patient else '9876543210') }}
+          <h1 class="h3 fw-bold mb-1 text-white" style="font-size:clamp(1.1rem,2.5vw,1.4rem);line-height:1.3;">Welcome back, {{ current_user.name if current_user else (patient.name if patient else 'Arun Kumar') }}</h1>
+          <p class="mb-0" style="font-size:0.82rem;color:rgba(255,255,255,0.7);line-height:1.4;">
+            Patient ID: <strong>MED-{{ current_user.id if current_user else (patient.id if patient else '982410') }}</strong> &bull; +91 {{ current_user.phone if current_user else (patient.phone if patient else '9876543210') }}
           </p>
         </div>
       </div>
@@ -32,7 +32,7 @@
           <i class="bi bi-shield-fill-exclamation me-1"></i> Emergency SOS
         </button>
         <a href="{{ url_for('ai_assistant') }}" class="btn btn-outline-light fw-semibold">
-          <i data-lucide="sparkles" class="me-1"></i> AI Assistant
+          <i data-lucide="sparkles" style="width:16px;height:16px;display:inline-block;vertical-align:middle;margin-right:4px;"></i> AI Assistant
         </a>
         <a href="{{ url_for('doctors') }}" class="btn btn-light fw-semibold shadow-sm">
           <i class="bi bi-plus-circle-fill text-primary"></i> Book Visit
@@ -45,7 +45,7 @@
   <div class="row g-3 mb-4">
     <div class="col-lg-3 col-sm-6">
       <div class="stat-kpi-card">
-        <div class="stat-kpi-icon stat-icon-teal"><i data-lucide="calendar-check"></i></div>
+        <div class="stat-kpi-icon stat-icon-teal"><i data-lucide="calendar-check" style="width:22px;height:22px;display:block;"></i></div>
         <div>
           <div class="stat-value" id="kpiUpcomingCount">{{ active_apts|length }}</div>
           <div class="stat-label">Upcoming Visits</div>
@@ -54,7 +54,7 @@
     </div>
     <div class="col-lg-3 col-sm-6">
       <div class="stat-kpi-card">
-        <div class="stat-kpi-icon stat-icon-blue"><i data-lucide="check-circle-2"></i></div>
+        <div class="stat-kpi-icon stat-icon-blue"><i data-lucide="check-circle-2" style="width:22px;height:22px;display:block;"></i></div>
         <div>
           <div class="stat-value" id="kpiPastCount">{{ completed_apts|length }}</div>
           <div class="stat-label">Completed Visits</div>
@@ -63,7 +63,7 @@
     </div>
     <div class="col-lg-3 col-sm-6">
       <div class="stat-kpi-card">
-        <div class="stat-kpi-icon stat-icon-mint"><i data-lucide="heart"></i></div>
+        <div class="stat-kpi-icon stat-icon-mint"><i data-lucide="heart" style="width:22px;height:22px;display:block;"></i></div>
         <div>
           <div class="stat-value" id="kpiSavedCount">{{ favorite_doctors|length if favorite_doctors else 0 }}</div>
           <div class="stat-label">Saved Doctors</div>
@@ -72,7 +72,7 @@
     </div>
     <div class="col-lg-3 col-sm-6">
       <div class="stat-kpi-card">
-        <div class="stat-kpi-icon" style="background:#FEF3C7; color:#B45309;"><i data-lucide="package"></i></div>
+        <div class="stat-kpi-icon" style="background:#FEF3C7;color:#B45309;"><i data-lucide="package" style="width:22px;height:22px;display:block;"></i></div>
         <div>
           <div class="stat-value">{{ orders|length if orders else 0 }}</div>
           <div class="stat-label">Medicine Orders</div>
@@ -89,29 +89,29 @@
       <ul class="nav saas-sidebar-nav" id="dashboardTabs" role="tablist">
         <li class="nav-item" role="presentation">
           <button class="saas-sidebar-link active" id="upcoming-tab" data-bs-toggle="pill" data-bs-target="#upcomingAppointmentsTab" type="button" role="tab">
-            <span><i data-lucide="calendar-clock" class="me-2"></i>Upcoming Visits</span>
+            <span><i data-lucide="calendar-clock" style="width:15px;height:15px;margin-right:0.55rem;flex-shrink:0;vertical-align:middle;"></i>Upcoming Visits</span>
             <span class="badge bg-white text-dark rounded-pill" id="tabUpcomingCount">{{ active_apts|length }}</span>
           </button>
         </li>
         <li class="nav-item" role="presentation">
           <button class="saas-sidebar-link" id="history-tab" data-bs-toggle="pill" data-bs-target="#appointmentHistoryTab" type="button" role="tab">
-            <span><i data-lucide="history" class="me-2"></i>Visit History</span>
+            <span><i data-lucide="history" style="width:15px;height:15px;margin-right:0.55rem;flex-shrink:0;vertical-align:middle;"></i>Visit History</span>
           </button>
         </li>
         <li class="nav-item" role="presentation">
           <button class="saas-sidebar-link" id="saved-tab" data-bs-toggle="pill" data-bs-target="#savedDoctorsTab" type="button" role="tab">
-            <span><i data-lucide="bookmark" class="me-2"></i>Saved Doctors</span>
+            <span><i data-lucide="bookmark" style="width:15px;height:15px;margin-right:0.55rem;flex-shrink:0;vertical-align:middle;"></i>Saved Doctors</span>
             <span class="badge bg-light text-dark border rounded-pill" id="tabSavedCount">{{ favorite_doctors|length if favorite_doctors else 0 }}</span>
           </button>
         </li>
         <li class="nav-item" role="presentation">
           <button class="saas-sidebar-link" id="profile-tab" data-bs-toggle="pill" data-bs-target="#patientProfileTab" type="button" role="tab">
-            <span><i data-lucide="user-cog" class="me-2"></i>Profile &amp; SOS</span>
+            <span><i data-lucide="user-cog" style="width:15px;height:15px;margin-right:0.55rem;flex-shrink:0;vertical-align:middle;"></i>Profile &amp; SOS</span>
           </button>
         </li>
         <li class="nav-item" role="presentation">
           <button class="saas-sidebar-link" id="notifications-tab" data-bs-toggle="pill" data-bs-target="#notificationSettingsTab" type="button" role="tab">
-            <span><i data-lucide="bell-ring" class="me-2 text-success"></i>WhatsApp &amp; SMS</span>
+            <span><i data-lucide="bell-ring" style="width:15px;height:15px;margin-right:0.55rem;flex-shrink:0;vertical-align:middle;color:#059669;"></i>WhatsApp &amp; SMS</span>
           </button>
         </li>
       </ul>
@@ -120,22 +120,22 @@
       <div class="saas-sidebar-title">Health Tools</div>
       <div class="saas-sidebar-nav">
         <a href="{{ url_for('health_hub_view', tab='companion') }}" class="saas-sidebar-link">
-          <span><i data-lucide="bot" class="me-2 text-primary"></i>AI Health Companion</span>
+          <span><i data-lucide="bot" style="width:15px;height:15px;margin-right:0.55rem;flex-shrink:0;vertical-align:middle;color:var(--primary);"></i>AI Health Companion</span>
         </a>
         <a href="{{ url_for('health_hub_view', tab='reports') }}" class="saas-sidebar-link">
-          <span><i data-lucide="file-text" class="me-2 text-info"></i>Health Reports</span>
+          <span><i data-lucide="file-text" style="width:15px;height:15px;margin-right:0.55rem;flex-shrink:0;vertical-align:middle;color:#0EA5E9;"></i>Health Reports</span>
         </a>
         <a href="{{ url_for('health_hub_view', tab='reminders') }}" class="saas-sidebar-link">
-          <span><i data-lucide="alarm-clock" class="me-2 text-warning"></i>Medicine Reminders</span>
+          <span><i data-lucide="alarm-clock" style="width:15px;height:15px;margin-right:0.55rem;flex-shrink:0;vertical-align:middle;color:#D97706;"></i>Medicine Reminders</span>
         </a>
         <a href="{{ url_for('prescription_scanner_view') }}" class="saas-sidebar-link">
-          <span><i data-lucide="scan-line" class="me-2 text-primary"></i>Prescription Scanner</span>
+          <span><i data-lucide="scan-line" style="width:15px;height:15px;margin-right:0.55rem;flex-shrink:0;vertical-align:middle;color:var(--primary);"></i>Prescription Scanner</span>
         </a>
         <a href="{{ url_for('orders_list') }}" class="saas-sidebar-link">
-          <span><i data-lucide="shopping-bag" class="me-2 text-success"></i>Medicine Orders</span>
+          <span><i data-lucide="shopping-bag" style="width:15px;height:15px;margin-right:0.55rem;flex-shrink:0;vertical-align:middle;color:#059669;"></i>Medicine Orders</span>
         </a>
         <a href="{{ url_for('health_timeline_view') }}" class="saas-sidebar-link">
-          <span><i data-lucide="activity" class="me-2 text-danger"></i>Health Timeline</span>
+          <span><i data-lucide="activity" style="width:15px;height:15px;margin-right:0.55rem;flex-shrink:0;vertical-align:middle;color:#DC2626;"></i>Health Timeline</span>
         </a>
       </div>
     </aside>
@@ -145,15 +145,15 @@
       <!-- Quick AI & Health Hub Launch Strip -->
       <div class="saas-card p-3 mb-4 d-flex justify-content-between align-items-center flex-wrap gap-2" style="background: linear-gradient(90deg, #F0FAF9 0%, #EFF6FF 100%);">
         <div class="d-flex align-items-center gap-3">
-          <div class="rounded-3 bg-primary text-white d-flex align-items-center justify-content-center" style="width: 42px; height: 42px;">
-            <i data-lucide="sparkles"></i>
+          <div class="rounded-3 bg-primary text-white d-flex align-items-center justify-content-center" style="width:42px;height:42px;flex-shrink:0;">
+            <i data-lucide="sparkles" style="width:20px;height:20px;display:block;"></i>
           </div>
           <div>
-            <div class="fw-bold text-dark" style="font-size: 0.94rem;">MediNear AI Health Hub &amp; Voice Assistant</div>
-            <div class="text-muted small">Analyze lab reports, scan prescriptions into dose reminders, or start video consultations.</div>
+            <div class="fw-bold text-dark" style="font-size:0.9rem;line-height:1.3;">MediNear AI Health Hub &amp; Voice Assistant</div>
+            <div class="text-muted" style="font-size:0.8rem;margin-top:0.15rem;line-height:1.4;">Analyze lab reports, scan prescriptions, or start video consultations.</div>
           </div>
         </div>
-        <div class="d-flex gap-2">
+        <div class="d-flex gap-2 flex-wrap">
           <a href="{{ url_for('ai_assistant') }}" class="btn btn-outline-teal btn-sm">Ask AI Assistant</a>
           <a href="{{ url_for('health_hub_view') }}" class="btn btn-primary-teal btn-sm">Open Health Hub</a>
         </div>
