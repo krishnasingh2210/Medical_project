@@ -337,7 +337,7 @@ def api_reverse_geocode():
     is_siliguri_region = (center_dist is not None and center_dist <= 35.0)
 
     locality_name = closest_locality["name"] if closest_locality else "Sevoke Road"
-    address_label = f"{locality_name}, Siliguri"
+    address_label = f"Siliguri ({lat:.5f}, {lng:.5f})"
 
     try:
         url = f"https://nominatim.openstreetmap.org/reverse?format=json&lat={lat}&lon={lng}&zoom=16&addressdetails=1"
@@ -345,14 +345,24 @@ def api_reverse_geocode():
             url,
             headers={"User-Agent": "MediNearAI-Healthcare/3.0 (Siliguri Project; Academic Major Project)"}
         )
-        with urllib.request.urlopen(req, timeout=1.5) as resp:
+        with urllib.request.urlopen(req, timeout=3.0) as resp:
             data = json.loads(resp.read().decode("utf-8"))
             addr = data.get("address", {})
-            suburb = addr.get("suburb") or addr.get("neighbourhood") or addr.get("residential") or addr.get("road")
-            if suburb and is_siliguri_region:
-                address_label = f"{suburb}, Siliguri"
+            road = addr.get("road")
+            house_number = addr.get("house_number")
+            neighbourhood = addr.get("neighbourhood") or addr.get("suburb") or addr.get("residential")
+            address_parts = []
+            if house_number:
+                address_parts.append(house_number)
+            if road:
+                address_parts.append(road)
+            if neighbourhood and neighbourhood.lower() not in (part.lower() for part in address_parts):
+                address_parts.append(neighbourhood)
+
+            if address_parts and is_siliguri_region:
+                address_label = f"{', '.join(address_parts)}, Siliguri"
             elif data.get("display_name"):
-                address_label = data["display_name"].split(",")[0] + ", Siliguri"
+                address_label = data["display_name"]
     except Exception:
         pass
 
@@ -361,6 +371,7 @@ def api_reverse_geocode():
         "city": "Siliguri",
         "locality": locality_name,
         "address": address_label,
+        "display_name": address_label,
         "latitude": lat,
         "longitude": lng,
         "distance_to_center_km": center_dist,

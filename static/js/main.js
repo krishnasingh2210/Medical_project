@@ -119,7 +119,7 @@ window.MediNearLocation = {
 
         // Call backend reverse geocoding to identify Siliguri locality
         let resolvedLocality = 'Siliguri';
-        let displayName = `Siliguri (${lat.toFixed(3)}, ${lng.toFixed(3)})`;
+        let displayName = `Siliguri (${lat.toFixed(5)}, ${lng.toFixed(5)})`;
 
         try {
           const resp = await fetch(`/api/reverse-geocode?lat=${lat}&lng=${lng}`);
@@ -127,7 +127,7 @@ window.MediNearLocation = {
             const geodata = await resp.json();
             if (geodata.success) {
               resolvedLocality = geodata.locality || geodata.matched_locality || 'Siliguri';
-              displayName = geodata.display_name || `${resolvedLocality}, Siliguri`;
+              displayName = geodata.display_name || geodata.address || `Siliguri (${lat.toFixed(5)}, ${lng.toFixed(5)})`;
             }
           }
         } catch (err) {
@@ -148,7 +148,7 @@ window.MediNearLocation = {
           btn.innerHTML = '<i class="bi bi-geo-alt-fill text-success"></i> Located';
         });
 
-        showToast(`📍 Location detected: ${displayName}. Healthcare results updated!`, 'success', 5000);
+        showToast('📍 Location detected. Healthcare results updated!', 'success', 5000);
         if (onSuccess) onSuccess(newLoc);
       },
       (error) => {

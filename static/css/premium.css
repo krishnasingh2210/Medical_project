@@ -8,9 +8,18 @@
    1. ENHANCED DESIGN TOKENS (extend existing :root)
    -------------------------------------------------------------------------- */
 :root {
+  --primary-light: #DDF0F0;
+  --primary-subtle: #EAF5F5;
+  --secondary-light: #E8F0FF;
+  --bg-page: #EAF2F5;
+  --bg-muted: #F1F6F8;
+  --surface-card: #F2F8F7;
+  --border-color: #D8E4E9;
+  --border-light: #E6EEF1;
+
   /* Richer brand gradients */
   --gradient-brand: linear-gradient(135deg, #065F69 0%, #087F8C 60%, #0A9FB1 100%);
-  --gradient-hero: linear-gradient(160deg, #EAF7F7 0%, #F0F8FF 40%, #F7FAFC 100%);
+  --gradient-hero: linear-gradient(160deg, #DFF0F1 0%, #E8F1FB 45%, #F1F6F8 100%);
   --gradient-card-hover: linear-gradient(135deg, rgba(8,127,140,0.04) 0%, rgba(37,99,235,0.03) 100%);
 
   /* Premium shadows */
@@ -38,6 +47,10 @@
 /* --------------------------------------------------------------------------
    2. TYPOGRAPHY REFINEMENT
    -------------------------------------------------------------------------- */
+main > section.bg-white {
+  background-color: #EDF4F6 !important;
+}
+
 .section-eyebrow {
   font-size: 0.72rem;
   font-weight: 700;
@@ -323,8 +336,16 @@
    6. SERVICE CATEGORY CARDS — PREMIUM
    -------------------------------------------------------------------------- */
 .category-pill-card {
+  display: flex !important;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  min-height: 210px;
+  text-align: center;
+  text-decoration: none !important;
   background: #FFFFFF !important;
-  border: 1.5px solid #EEF2F7 !important;
+  border: 1.5px solid var(--border-color) !important;
   border-radius: 16px !important;
   padding: 1.5rem 1.25rem !important;
   transition: all 0.22s cubic-bezier(0.16,1,0.3,1) !important;
@@ -2305,4 +2326,54 @@ span > svg.lucide {
   font-size: 1.1rem !important;
   flex-shrink: 0 !important;
   line-height: 1 !important;
+}
+
+/* Keep reusable content cards distinct from the white page surfaces. */
+:is(
+  .main-search-card,
+  .category-card,
+  .category-pill-card,
+  .doctor-card,
+  .product-card,
+  .stat-kpi-card,
+  .auth-card,
+  .hospital-card,
+  .pharmacy-card,
+  .medinear-card,
+  .saas-card,
+  .ai-assistant-wrapper,
+  .lab-test-card,
+  .appointment-row,
+  .cart-item-row,
+  .order-summary-card,
+  .health-metric-card,
+  .provider-stat-card,
+  .about-feature-card,
+  .hub-kpi-card,
+  .hub-content-card,
+  .companion-chat-box,
+  .sos-hospital-card,
+  .scanned-med-card,
+  .timeline-card-content,
+  .table-card,
+  .consultation-card,
+  .assignment-card,
+  .appointment-table-wrap,
+  .empty-state-box,
+  .admin-sidebar,
+  .card
+):not(
+  [style*="background"],
+  .saas-hero-gradient,
+  .bg-danger,
+  .bg-warning,
+  .bg-primary,
+  .bg-success,
+  .bg-info,
+  .bg-dark,
+  .bg-black,
+  .bg-secondary,
+  .bg-transparent
+) {
+  background-color: var(--surface-card) !important;
 }

@@ -346,12 +346,17 @@ function initHealthHub() {
         </div>
       `;
     } else if (data.response_source) {
-      const sourceLabel = data.is_fallback ? 'Clinical Rule-Based Fallback' : 'AI-Enhanced Guidance';
-      const badgeCls = data.is_fallback ? 'bg-light text-secondary border' : 'bg-primary-subtle text-primary border border-primary-subtle';
+      const isIntake = data.response_source === 'guided_symptom_intake';
+      const sourceLabel = isIntake
+        ? 'Symptom check-in'
+        : data.is_fallback ? 'Clinical Rule-Based Fallback' : 'AI-Enhanced Guidance';
+      const badgeCls = isIntake
+        ? 'bg-info-subtle text-info border border-info-subtle'
+        : data.is_fallback ? 'bg-light text-secondary border' : 'bg-primary-subtle text-primary border border-primary-subtle';
       emergencyAlertHtml = `
         <div class="mb-2">
           <span class="badge ${badgeCls}" style="font-size: 0.7rem;">
-            <i class="bi ${data.is_fallback ? 'bi-shield-check' : 'bi-stars'} me-1"></i>${sourceLabel}
+            <i class="bi ${isIntake ? 'bi-chat-dots' : data.is_fallback ? 'bi-shield-check' : 'bi-stars'} me-1"></i>${sourceLabel}
           </span>
         </div>
       `;

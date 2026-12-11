@@ -914,13 +914,19 @@
       if (radiusCircle) map.removeLayer(radiusCircle);
 
       userMarker = L.marker([loc.lat, loc.lng], { icon: userLocationIcon }).addTo(map);
-      userMarker.bindPopup(`
-        <div class="custom-map-popup">
-          <span class="badge bg-primary text-white">Your Location</span>
-          <h6 class="fw-bold mt-1">${loc.displayName || loc.locality}</h6>
-          <div class="text-muted small">Lat: ${loc.lat.toFixed(4)}, Lng: ${loc.lng.toFixed(4)}</div>
-        </div>
-      `).openPopup();
+      const popupContent = document.createElement('div');
+      popupContent.className = 'custom-map-popup';
+      const popupBadge = document.createElement('span');
+      popupBadge.className = 'badge bg-primary text-white';
+      popupBadge.textContent = 'Your Location';
+      const popupTitle = document.createElement('h6');
+      popupTitle.className = 'fw-bold mt-1';
+      popupTitle.textContent = loc.displayName || loc.locality;
+      const popupCoordinates = document.createElement('div');
+      popupCoordinates.className = 'text-muted small';
+      popupCoordinates.textContent = `Lat: ${loc.lat.toFixed(5)}, Lng: ${loc.lng.toFixed(5)}`;
+      popupContent.append(popupBadge, popupTitle, popupCoordinates);
+      userMarker.bindPopup(popupContent).openPopup();
 
       // Draw Radius Circle if specified
       const radiusMeters = (loc.radius || 10) * 1000;
@@ -969,7 +975,7 @@
           (loc) => {
             if (heroStatusAlert) {
               heroStatusAlert.className = 'alert alert-success border mt-3 py-2 px-3 d-flex align-items-center justify-content-between';
-              heroStatusMsg.innerHTML = `<strong>Location verified!</strong> Detected: ${loc.displayName || loc.locality}. Map and search results updated.`;
+              heroStatusMsg.textContent = `Location verified! Detected: ${loc.displayName || loc.locality}. Map and search results updated.`;
             }
           },
           (err) => {

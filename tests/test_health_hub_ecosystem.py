@@ -107,6 +107,47 @@ def test_companion_chat_regular_query(client, auth_patient):
     assert data["is_emergency"] is False
     assert "disclaimer" in data
 
+def test_companion_greeting_asks_for_symptoms_without_profile_lookup(client, auth_patient, monkeypatch):
+    """A greeting should start intake, without accessing profile data or recommending doctors."""
+    import services.companion_service as companion_service
+
+    def unexpected_profile_lookup(*args, **kwargs):
+        raise AssertionError("A greeting must not access the health profile.")
+
+    monkeypatch.setattr(companion_service, "build_patient_health_context", unexpected_profile_lookup)
+    res = client.post("/api/health-companion/chat", json={
+        "message": "hi",
+        "language": "en"
+    })
+
+    assert res.status_code == 200
+    data = res.get_json()
+    assert data["response_source"] == "guided_symptom_intake"
+    assert data["recommended_specialty"] is None
+    assert data["doctors"] == []
+    assert data["patient_context"] == {}
+    assert "what symptoms" in data["reply_text"].lower()
+
+def test_companion_symptom_response_asks_follow_up(client, auth_patient, monkeypatch):
+    """Recognized symptoms should keep triage and ask about duration and severity."""
+    import services.companion_service as companion_service
+
+    monkeypatch.setattr(
+        companion_service,
+        "query_llm_api",
+        lambda *args, **kwargs: (None, "local_clinical_fallback"),
+    )
+    res = client.post("/api/health-companion/chat", json={
+        "message": "I have a persistent skin rash and itchy scalp",
+        "language": "en"
+    })
+
+    assert res.status_code == 200
+    data = res.get_json()
+    assert data["recommended_specialty"] == "Dermatologist"
+    assert "how long" in data["reply_text"].lower()
+    assert "severe" in data["reply_text"].lower()
+
 def test_companion_chat_emergency_detection(client, auth_patient):
     """Verifies that acute red-flag symptoms trigger immediate emergency advice (108/112)."""
     res = client.post("/api/health-companion/chat", json={
